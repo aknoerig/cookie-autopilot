@@ -64,7 +64,7 @@ function ringSvg(color) {
 }
 
 export function createUI() {
-  let host, root, layer, toastBox;
+  let host, root, layer, toastBox, backdropFix;
 
   function ensure() {
     if (host && host.isConnected) return;
@@ -81,6 +81,13 @@ export function createUI() {
     layer = root.querySelector('.layer');
     toastBox = root.querySelector('.toasts');
     (document.documentElement || document).appendChild(host);
+    // Als Popover liegt der Host im Top-Layer und bekommt ein ::backdrop. Manche Seiten färben jedes
+    // ::backdrop global ein (dailymail: dunkelgrau 80 %) – das würde die ganze Seite abdunkeln.
+    if (!backdropFix || !backdropFix.isConnected) {
+      backdropFix = document.createElement('style');
+      backdropFix.textContent = 'cookie-autopilot-ui::backdrop { background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }';
+      (document.head || document.documentElement).appendChild(backdropFix);
+    }
   }
 
   // in den Top-Layer (über Modal-Dialoge) heben
