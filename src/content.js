@@ -146,7 +146,7 @@ const siteOf = (host) => host.split('.').slice(-2).join('.');
 async function onPopupFound() {
   phase = 'counting'; // set right away so parallel messages don't start anything twice
   await settingsReady;
-  const cmp = await waitFor(() => consent.foundCmp, 3000);
+  let cmp = await waitFor(() => consent.foundCmp, 3000);
   if (!settings.enabled || !cmp) {
     phase = 'idle';
     return;
@@ -172,6 +172,17 @@ async function onPopupFound() {
   let plan;
   try {
     plan = makePlan(cmp, settings.mode);
+    // Text detection can find a banner before its CMP has finished loading (e.g. OneTrust on
+    // otto.de with only "OK"). autoconsent then stops looking for rules. Before giving up on an
+    // unclear banner, wait a little for a rule that knows it.
+    if (cmp.name.startsWith('HEURISTIC') && plan.blocked) {
+      const rule = await waitForRuleCmp(RULE_GRACE_MS);
+      if (rule) {
+        consent.foundCmp = rule;
+        cmp = rule;
+        plan = makePlan(cmp, settings.mode);
+      }
+    }
   } catch (e) {
     console.warn('[Cookie Autopilot] makePlan', e);
     return finishFailed(cmp.name, i18n('internalErrorWhileAnalysingThe'));
@@ -181,6 +192,23 @@ async function onPopupFound() {
   } catch (e) {
     console.warn('[Cookie Autopilot] startPlan', e);
     if (phase !== 'handled') finishFailed(cmp.name, i18n('internalError'));
+  }
+}
+
+// A rule-based (non-heuristic) CMP whose popup is open, checked every 500 ms for up to `ms`.
+const RULE_GRACE_MS = 4000;
+async function waitForRuleCmp(ms) {
+  const rules = (consent.rules || []).filter(
+    (r) => !r.name.startsWith('HEURISTIC') && !r.isCosmetic && r.checkFrameContext(isTop) && (r.hasMatchingUrlPattern() || !r.runContext?.urlPattern),
+  );
+  const end = Date.now() + ms;
+  for (;;) {
+    const detected = await Promise.all(rules.map((r) => Promise.resolve().then(() => r.detectCmp()).then((ok) => (ok ? r : null), () => null)));
+    for (const r of detected) {
+      if (r && (await Promise.resolve().then(() => r.detectPopup()).catch(() => false))) return r;
+    }
+    if (Date.now() + 500 > end) return null;
+    await new Promise((res) => setTimeout(res, 500));
   }
 }
 
