@@ -1,0 +1,120 @@
+// Testlauf auf echten Seiten: lädt dist/ in Chromium (Playwright), je Seite und Modus ein frisches Profil.
+// Aufruf: node run.mjs [modus=reject,accept] [domain ...]
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const ext = resolve(here, '../../dist');
+const out = join(here, 'out');
+mkdirSync(out, { recursive: true });
+
+const DEFAULT = ['amazon.de', 'bild.de', 'google.de', 'kleinanzeigen.de', 't-online.de', 'idealo.de', 'otto.de', 'ardmediathek.de',
+  'chefkoch.de', 'ebay.de', 'rewe.de', 'bahn.de', 'tagesschau.de', 'tripadvisor.de', 'wetteronline.de', 'kicker.de', 'mobile.de',
+  'zalando.de', 'berlin.de', 'n-tv.de', 'immobilienscout24.de', 'mediamarkt.de', 'zdf.de', 'chip.de', 'dm.de'];
+const args = process.argv.slice(2);
+const modes = (args[0] && !args[0].includes('.') ? args.shift() : 'reject,accept').split(',');
+const domains = args.length ? args : DEFAULT;
+const TERMINAL = new Set(['done', 'hidden', 'failed', 'needsUser', 'cancelled']);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function tabStatus(sw) {
+  return sw.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    const t = tabs.find((x) => /^https?:/.test(x.url || ''));
+    if (!t) return null;
+    return (await chrome.storage.session.get(`tab-${t.id}`))[`tab-${t.id}`] || null;
+  });
+}
+
+async function waitStatus(sw, ms) {
+  const end = Date.now() + ms;
+  let st = null;
+  while (Date.now() < end) {
+    st = await tabStatus(sw).catch(() => null);
+    if (st && TERMINAL.has(st.state)) return st;
+    await sleep(500);
+  }
+  return st;
+}
+
+async function tcf(page) {
+  return page
+    .evaluate(
+      () =>
+        new Promise((res) => {
+          if (typeof window.__tcfapi !== 'function') return res(null);
+          const t = setTimeout(() => res(null), 2000);
+          window.__tcfapi('getTCData', 2, (d, ok) => {
+            clearTimeout(t);
+            if (!ok || !d) return res(null);
+            const p = Object.entries(d.purpose?.consents || {}).filter(([, v]) => v).map(([k]) => +k);
+            res({ eventStatus: d.eventStatus, purposeConsents: p, vendorConsents: Object.values(d.vendor?.consents || {}).filter(Boolean).length });
+          });
+        }),
+    )
+    .catch(() => null);
+}
+
+async function runOne(domain, mode, tag = '') {
+  const profile = join(tmpdir(), `ccb-real-${domain}-${mode}-${Date.now()}`);
+  const ctx = await chromium.launchPersistentContext(profile, {
+    headless: true,
+    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--lang=de-DE', '--accept-lang=de-DE,de', ...(process.env.EXTRA_ARGS ? process.env.EXTRA_ARGS.split('|') : [])],
+    ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
+    locale: 'de-DE',
+    viewport: { width: 1366, height: 900 },
+  });
+  const r = { domain, mode };
+  try {
+    let [sw] = ctx.serviceWorkers();
+    if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 10000 });
+    await sw.evaluate(async (mode) => chrome.storage.sync.set({ settings: { enabled: true, mode, countdownMs: 1000, toasts: true, pausedSites: [], debug: true } }), mode);
+    const page = await ctx.newPage();
+    const t0 = Date.now();
+    r.log = [];
+    page.on('console', (m) => {
+      const t = m.text();
+      if (/Found CMP|popup is|no CMP|no popup|Detecting CMPs|Heuristic|opt (in|out)|error|Cookie Autopilot|timed out/i.test(t) && r.log.length < 60) {
+        r.log.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${t.slice(0, 160)}`);
+      }
+    });
+    await page.goto((process.env.URL_TEMPLATE || 'https://www.{d}/').replace('{d}', domain), { waitUntil: 'domcontentloaded', timeout: 30000 }).catch((e) => (r.loadError = e.message.split('\n')[0]));
+    r.finalUrl = page.url();
+    r.title = await page.title().catch(() => '');
+    const st = await waitStatus(sw, 25000);
+    await sleep(3500); // verzögerte Erfolgsmeldung (Sourcepoint) abwarten
+    r.status = (await tabStatus(sw).catch(() => null)) || st;
+    r.tcf = await tcf(page);
+    await page.screenshot({ path: join(out, `${domain}-${mode}${tag}.png`) }).catch(() => {});
+    // Kommt das Banner nach dem Neuladen wieder? (= Antwort nicht gespeichert)
+    if (r.status?.state === 'done') {
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+      await sleep(9000);
+      r.afterReload = await tabStatus(sw).catch(() => null);
+      await page.screenshot({ path: join(out, `${domain}-${mode}${tag}-reload.png`) }).catch(() => {});
+    }
+  } catch (e) {
+    r.error = e.message.split('\n')[0];
+  } finally {
+    await ctx.close().catch(() => {});
+    rmSync(profile, { recursive: true, force: true });
+  }
+  return r;
+}
+
+const results = [];
+const repeat = Number(process.env.REPEAT || 1);
+for (const d of domains) {
+  for (let i = 0; i < repeat; i++) for (const m of modes) {
+    const r = await runOne(d, m, repeat > 1 ? `-${i + 1}` : '');
+    r.run = i + 1;
+    results.push(r);
+    const s = r.status;
+    console.log(`${d} [${m}] ${s ? `${s.state} · ${s.cmp || ''} · ${s.detail || ''}` : r.error || r.loadError || 'kein Banner erkannt'}${r.afterReload ? ` · nach Neuladen: ${r.afterReload.state}` : ''}`);
+    writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
+  }
+}
+console.log(`Fertig: ${join(out, 'results.json')}`);

@@ -1,0 +1,7 @@
+{
+  "name": "cookie-autopilot-realsite-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node run.mjs" },
+  "devDependencies": { "playwright": "^1.57.0" }
+}
