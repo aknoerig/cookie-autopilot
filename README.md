@@ -50,7 +50,9 @@ und gibt erst danach das Signal.
 | Regel kann das Banner nur ausblenden (Ausnahme: die reine Ausblende-Regel für Sourcepoint ist abgeschaltet, dort wird echt beantwortet oder Bescheid gesagt) | „Nur Essenzielle“: wird ausgeblendet, Toast sagt „nicht beantwortet“. „Alle akzeptieren“: nichts geklickt, Toast |
 | Antwort schlägt fehl (auch: „Speichern“ gesperrt oder Dialog bleibt nach dem Klick stehen) | Toast „Nicht beantwortet – bitte selbst wählen“ mit Grund und den Knöpfen, die bis dahin geklickt wurden |
 | Banner im Shadow DOM, das erst nach dem Laden erscheint (z. B. ePaaS auf bmw.de) | wird erkannt und normal beantwortet; der Kreis zeigt auf den Knopf im Banner |
-| Eigene Pay-or-Okay-Wand der Seite statt CMP-Banner: nur „Zustimmen & weiter“ oder Abo kaufen (z. B. kicker.de) | „Nur Essenzielle“: nichts geklickt, Toast „Ganz ablehnen nur mit Abo“ mit „Zustimmen & weiter“ als deinem Klick. „Alle akzeptieren“: Countdown, dann Zustimmen |
+| Eigene Pay-or-Okay-Wand der Seite statt CMP-Banner: nur Zustimmen oder Abo (z. B. kicker.de, corriere.it, marca.com, wp.pl nach „Odrzucam“) | „Nur Essenzielle“: nichts geklickt, Toast „Ganz ablehnen nur mit Abo“ mit dem Zustimmen-Knopf als deinem Klick. „Alle akzeptieren“: Countdown, dann Zustimmen |
+| Regel will einen Knopf wie „Rifiuta e abbonati“ klicken (z. B. iubenda auf repubblica.it) | Knöpfe zu Abo oder Login (de/en/fr/it/es/pl) werden nie geklickt; stattdessen derselbe Toast |
+| „Ablehnen“ leitet auf eine Anmeldeseite derselben Website um (z. B. lefigaro.fr) | Dort wird nichts beantwortet; Toast „Die Seite will eine Anmeldung“ |
 | „Ablehnen“ im Banner führt auf eine eigene Einstellungsseite (z. B. kleinanzeigen.de/gdpr) | Dort wird ohne neuen Countdown „Alle ablehnen …“ geklickt, aber nur, wenn es genau einen solchen Knopf gibt; sonst Toast |
 | Kein Knopf eindeutig zuordenbar (Antwort läuft über die Schnittstelle des Banners) | Countdown als kleine Pille unten mittig („Ablehnen“/„Akzeptieren“) statt Kreis über einem Knopf |
 
@@ -63,6 +65,22 @@ Das Symbol in der Toolbar zeigt pro Tab: ✓ beantwortet, ? bitte selbst entsche
 ## Sprache
 
 Das Plugin spricht Deutsch, wenn in Chrome Deutsch als bevorzugte Sprache eingestellt ist (`chrome://settings/languages`, oberste Sprache der Liste), sonst Englisch. Nach einer Änderung dort die Erweiterung in `chrome://extensions` neu laden. Die Namen von Knöpfen und Zwecken in Toasts stammen von der jeweiligen Seite und bleiben in deren Sprache.
+
+## Test auf echten Seiten
+
+`test/real/` enthält ein Testskript, das das Plugin aus `dist/` in Chromium (Playwright, unsichtbar) lädt und echte Seiten aufruft – je Seite und Modus mit frischem Profil:
+
+```bash
+cd test/real
+npm install
+npx playwright install chromium
+CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" node run.mjs                     # die 25 meistbesuchten .de-Seiten, beide Modi
+CHROME=… node run.mjs accept,reject @eu @us               # Listen aus lists.mjs: @de (Standard), @eu, @us
+CHROME=… node run.mjs reject,accept spiegel.de heise.de   # beliebige Seiten
+CHROME=… REPEAT=2 node run.mjs accept otto.de             # mehrfach
+```
+
+Pro Seite: was das Plugin getan hat (Status wie im Popup), ob das Banner nach dem Neuladen wiederkommt, das TCF-Signal, ein Protokoll der Erkennung und Screenshots – alles in `test/real/out/` (`results.json`). `CHROME` muss auf das volle Chromium zeigen; die abgespeckte Headless-Shell von Playwright lädt keine Erweiterungen. Seiten mit Bot-Schutz (z. B. amazon, ebay, kicker, mobile.de) zeigen dem automatisierten Browser nur eine Sperrseite – die lassen sich so nicht testen, dort hilft nur ein Blick im normalen Chrome.
 
 ## Regeln aktualisieren / selbst bauen
 

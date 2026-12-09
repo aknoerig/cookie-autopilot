@@ -32,7 +32,12 @@ const send = (msg) => {
 // Die isolierte Welt des Content-Scripts hat eigene Prototypen: das Patchen betrifft nur
 // Klicks aus diesem Script (autoconsent), nicht die der Seite.
 const origClick = HTMLElement.prototype.click;
+let blockedPay = null; // Knopf, den eine Regel klicken wollte, der aber zu Abo/Login führt
 HTMLElement.prototype.click = function () {
+  if (phase === 'running' && settings.mode === 'reject' && leadsToPayment(this)) {
+    blockedPay = blockedPay || this; // nie auf „Ablehnen & abonnieren“ o. Ä. klicken
+    return;
+  }
   if (phase === 'running') {
     const t = labelOf(this);
     if (t) clickLog.push(t);
@@ -107,7 +112,9 @@ function observe(msg) {
     case 'optOutResult':
     case 'optInResult':
       if (phase !== 'running') break;
-      if (!msg.result) {
+      if (blockedPay) {
+        onBlockedPay(msg.cmp);
+      } else if (!msg.result) {
         finishFailed(msg.cmp);
       } else if (consent.foundCmp?.isIntermediate) {
         // Zwischenschritt geschafft – der nächste Dialog wird ohne neuen Countdown beantwortet
@@ -115,10 +122,26 @@ function observe(msg) {
       }
       break;
     case 'autoconsentDone':
-      if (phase === 'running') finishDone(msg.cmp, msg.isCosmetic);
+      if (phase === 'running' && blockedPay) onBlockedPay(msg.cmp);
+      else if (phase === 'running') finishDone(msg.cmp, msg.isCosmetic);
       break;
   }
 }
+
+// Die Regel wollte einen Abo-/Login-Knopf klicken (z. B. iubenda „Rifiuta e abbonati“): nicht geklickt
+function onBlockedPay(cmpName) {
+  const label = labelOf(blockedPay);
+  blockedPay = null;
+  const wall = findPayWall();
+  if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
+  finishFailed(cmpName, L(`${q(label)} führt zu Abo oder Login – nicht geklickt.`, `${q(label)} leads to a subscription or sign-in – not clicked.`));
+}
+
+function onLoginPage() {
+  return [...document.querySelectorAll('input[type="password"]')].some(isVisible);
+}
+
+const siteOf = (host) => host.split('.').slice(-2).join('.');
 
 async function onPopupFound() {
   phase = 'counting'; // sofort belegen, damit parallele Meldungen nichts doppelt starten
@@ -126,6 +149,24 @@ async function onPopupFound() {
   const cmp = await waitFor(() => consent.foundCmp, 3000);
   if (!settings.enabled || !cmp) {
     phase = 'idle';
+    return;
+  }
+  // Anmeldeseite direkt nach einer Seite derselben Website (z. B. Le Figaro leitet „Refuser“ auf
+  // connect.lefigaro.fr/login um): hier nichts beantworten, sondern Bescheid sagen
+  let fromSite = false;
+  try {
+    fromSite = !!document.referrer && siteOf(new URL(document.referrer).hostname) === siteOf(location.hostname);
+  } catch {}
+  if (isTop && fromSite && onLoginPage()) {
+    phase = 'handled';
+    status('needsUser', cmp.name, L('Anmeldeseite – nichts geklickt', 'Sign-in page – nothing clicked'));
+    toast({
+      kind: 'warn',
+      sticky: true,
+      title: L('Die Seite will eine Anmeldung', 'The site wants you to sign in'),
+      text: L('Vermutlich geht Ablehnen hier nur mit Konto. Geh zurück und wähle selbst.', 'Rejecting probably needs an account here. Go back and choose yourself.'),
+      actions: [{ id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+    });
     return;
   }
   let plan;
@@ -374,6 +415,11 @@ function makePlan(cmp, mode) {
   // Regel kann das Banner nur ausblenden
   if (cmp.isCosmetic) {
     if (mode === 'accept') {
+      // z. B. BBC „Yes, I agree“: gibt es genau einen Zustimmen-Knopf, den klicken
+      const t = predictTarget(cmp, 'accept');
+      if (t && t.kind === 'accept' && !leadsToPayment(t.el)) {
+        return { target: t.el, title: `${verb}: ${q(labelOf(t.el))}`, run: () => heuristicClick(t.el) };
+      }
       return { blocked: true, reason: L('Für dieses Banner gibt es nur eine Ausblende-Regel, keine Zustimmung.', 'There is only a hide rule for this banner, no way to accept.') };
     }
     return {
@@ -386,6 +432,11 @@ function makePlan(cmp, mode) {
 
   // Bekanntes Banner mit Regel
   const t = targetFromRule(cmp, mode) || predictTarget(cmp, mode);
+  if (t && mode === 'reject' && leadsToPayment(t.el)) {
+    const wall = findPayWall();
+    if (wall) return { ask: () => askAcceptOnly(PAYWALL, wall.accept, 'paywall') };
+    return { blocked: true, reason: L(`${q(labelOf(t.el))} führt zu Abo oder Login.`, `${q(labelOf(t.el))} leads to a subscription or sign-in.`) };
+  }
   const run = () => consent.receiveMessageCallback({ type: mode === 'accept' ? 'optIn' : 'optOut' });
   if (t) {
     const label = labelOf(t.el);
@@ -400,7 +451,9 @@ function makePlan(cmp, mode) {
 }
 
 // Knöpfe wie „Ablehnen & abonnieren“ oder „Mit Contentpass einloggen“ klicken wir nie
-const PAYMENT_RE = /abonn|abo\b|subscri|contentpass|kaufen|bezahl|\bpay\b|\bpur\b|einlogg|anmelden|login/i;
+// de/en/fr/it/es/pl: Abo, bezahlen, anmelden („płacić“ fehlt bewusst: „Nie chcę płacić“ heißt „will nicht zahlen“)
+const PAYMENT_RE =
+  /abonn|abbona|\babo\b|subscri|suscri|subskryp|abonament|contentpass|kaufen|bezahl|\bpay\b|\bpur\b|zapłac|płacę|einlogg|anmelden|login|log in|sign in|se connecter|connexion|inicia sesión|iniciar sesión|\baccedi\b|zaloguj/i;
 function leadsToPayment(el) {
   return PAYMENT_RE.test(labelOf(el));
 }
@@ -489,9 +542,9 @@ function findPayWall() {
     const box = overlayOf(b.el);
     if (!box) continue;
     const inBox = buttons.filter((c) => box.contains(c.el));
-    if (inBox.some((c) => c.kind === 'reject')) return null; // echtes Ablehnen vorhanden → nicht unser Fall
+    if (inBox.some((c) => c.kind === 'reject' && !leadsToPayment(c.el))) return null; // echtes Ablehnen vorhanden → nicht unser Fall
     if (!inBox.some((c) => leadsToPayment(c.el))) continue;
-    if (!/werbung|tracking|cookie|daten|advert|personali[sz]ed|consent|zustimm/i.test(box.innerText || '')) continue;
+    if (!/werbung|tracking|cookie|daten|dati\b|datos|donn[ée]es|dane|advert|pubblicit|publicid|reklam|personali[sz]|consen|zustimm|zgod/i.test(box.innerText || '')) continue;
     return { box, accept: b.el };
   }
   return null;
@@ -766,6 +819,9 @@ async function heuristicClick(el) {
   el.click();
   await sleep(1200);
   forgetContinuation();
+  // „Ablehnen“ öffnet eine zweite Ebene „zahlen oder doch zustimmen“ (z. B. wp.pl)
+  const wall = settings.mode === 'reject' && findPayWall();
+  if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
   if (!el.isConnected || !isVisible(el)) finishDone(cmpName, false);
   else finishFailed(cmpName);
 }
@@ -902,6 +958,17 @@ function shadowOf(el) {
   }
 }
 
+// autoconsents Texterkennung kennt viele it/es/pl-Knöpfe nicht („Accetta e continua“, „Acepto“, „Rifiuta“)
+const ACCEPT_EXTRA = /\b(accett\w*|acept\w*|akceptuj\w*|accepter|j'accepte|aceito|accepteren|akkoord|zgadzam)\b/i;
+const REJECT_EXTRA = /\b(rifiut\w*|rechaz\w*|odrzuc\w*|refuser|rejeitar|weiger\w*|ablehnen)\b/i;
+function kindOf(text) {
+  const k = classifyButtonTextRegex(text);
+  if (k !== 'other') return k;
+  const a = ACCEPT_EXTRA.test(text);
+  const r = REJECT_EXTRA.test(text);
+  return a && !r ? 'accept' : r && !a ? 'reject' : 'other';
+}
+
 function collectButtons(roots) {
   const out = [];
   const seen = new Set();
@@ -911,7 +978,7 @@ function collectButtons(roots) {
       seen.add(el);
       const text = labelOf(el);
       if (!text || text.length > 60) return;
-      out.push({ el, kind: classifyButtonTextRegex(text) });
+      out.push({ el, kind: kindOf(text) });
     });
     root.querySelectorAll('*').forEach((el) => {
       const sr = shadowOf(el);
