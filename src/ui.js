@@ -1,7 +1,7 @@
 import { i18n } from './i18n.js';
-// In-Page-UI: Countdown-Ring über dem Ziel-Knopf und Toasts.
-// Alles lebt in einem geschlossenen Shadow-DOM und (wenn möglich) im Top-Layer,
-// damit Seiten-CSS nichts kaputt macht und Modal-Dialoge uns nicht verdecken.
+// In-page UI: countdown ring over the target button, and toasts.
+// Everything lives in a closed shadow DOM and (where possible) in the top layer,
+// so page CSS can't break it and modal dialogs don't cover it.
 
 const CSS = `
 :host { all: initial; }
@@ -46,7 +46,7 @@ const CSS = `
 }
 `;
 
-// Das Keks-Symbol des Plugins (wie im Erweiterungs-Icon, ohne Haken)
+// The extension's cookie symbol (as in the icon, without the check mark)
 const COOKIE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true">
   <path d="M12 2a10 10 0 1 0 9.95 9.05 3.6 3.6 0 0 1-3.5-1.75A3.6 3.6 0 0 1 14.6 5.2 3.6 3.6 0 0 1 12.9 2.04 10 10 0 0 0 12 2z"
     fill="#d69852" stroke="#966028" stroke-width="1.1"/>
@@ -81,8 +81,8 @@ export function createUI() {
     layer = root.querySelector('.layer');
     toastBox = root.querySelector('.toasts');
     (document.documentElement || document).appendChild(host);
-    // Als Popover liegt der Host im Top-Layer und bekommt ein ::backdrop. Manche Seiten färben jedes
-    // ::backdrop global ein (dailymail: dunkelgrau 80 %) – das würde die ganze Seite abdunkeln.
+    // As a popover the host sits in the top layer and gets a ::backdrop. Some sites style every
+    // ::backdrop globally (dailymail: 80 % dark grey), which would darken the whole page.
     if (!backdropFix || !backdropFix.isConnected) {
       backdropFix = document.createElement('style');
       backdropFix.textContent = 'cookie-autopilot-ui::backdrop { background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }';
@@ -90,7 +90,7 @@ export function createUI() {
     }
   }
 
-  // in den Top-Layer (über Modal-Dialoge) heben
+  // lift into the top layer (above modal dialogs)
   function raise() {
     ensure();
     try {
@@ -104,8 +104,8 @@ export function createUI() {
   }
 
   /**
-   * Zeigt den Countdown. target: Element oder null (dann Pille unten mittig).
-   * Liefert { done: Promise<'go'|'cancel'>, cancel(reason) }.
+   * Shows the countdown. target: an element, or null (then a pill at the bottom centre).
+   * Returns { done: Promise<'go'|'cancel'>, cancel(reason) }.
    */
   function countdown({ target, title, short, durationMs, color = '#2563eb' }) {
     raise();
@@ -116,7 +116,7 @@ export function createUI() {
     let finished = false;
     const start = performance.now();
 
-    // Kein Text am Knopf: nur Kreis mit Keks. Was passiert, steht im Tooltip.
+    // No text at the button: just a circle with the cookie. The tooltip says what will happen.
     let ringEl, hlEl;
     ringEl = document.createElement('div');
     ringEl.className = 'ring';
@@ -128,7 +128,7 @@ export function createUI() {
       hlEl.style.setProperty('--c', color);
       els.push(hlEl, ringEl);
     } else {
-      // Kein Knopf zum Zeigen: kleine Pille unten mittig mit einem Wort
+      // No button to point at: a small pill at the bottom centre with one word
       const pill = document.createElement('div');
       pill.className = 'pill';
       pill.title = ringEl.title;
@@ -150,7 +150,7 @@ export function createUI() {
       for (const e of [hlEl, ringEl]) e.style.display = visible ? '' : 'none';
       if (!visible) return;
       Object.assign(hlEl.style, { left: `${r.left - 4}px`, top: `${r.top - 4}px`, width: `${r.width + 8}px`, height: `${r.height + 8}px` });
-      // Ring über der rechten oberen Ecke des Knopfs
+      // ring over the top right corner of the button
       const vw = innerWidth, vh = innerHeight;
       const rx = Math.min(Math.max(r.right - 17, 4), vw - 38);
       let ry = r.top - 28;
@@ -209,7 +209,7 @@ export function createUI() {
     toastBox.appendChild(el);
     while (toastBox.children.length > 3) toastBox.firstChild.remove();
 
-    // automatisch schließen, Hover hält den Toast offen
+    // close automatically; hovering keeps the toast open
     const ms = t.sticky ? 0 : t.kind === 'ok' || t.kind === 'info' ? 4000 : 12000;
     if (ms) {
       let timer = setTimeout(close, ms);

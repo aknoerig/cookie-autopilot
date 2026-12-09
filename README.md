@@ -1,108 +1,93 @@
 # Cookie Autopilot
 
-Chrome-Extension (Manifest V3), die Cookie-Banner nach deiner Vorliebe beantwortet und dabei sichtbar macht, was sie tut.
+**Cookie banners, answered your way – and you can see every click before it happens.**
 
-- **Zwei Modi:** „Nur Essenzielle“ (lehnt alles Optionale ab) oder „Alle akzeptieren“.
-- **Countdown:** Ein kleiner Kreis mit dem Keks-Symbol über dem Knopf, der gleich geklickt wird (blau = ablehnen, grün = akzeptieren; Standard 2 s, einstellbar 0–5 s). Was genau passiert, zeigt der Tooltip.
-  Abbrechen mit **Esc**, Klick auf den Kreis oder irgendein Klick auf die Seite.
-- **Toast** oben rechts, halbtransparent und kurz: was geklickt wurde, oder warum nichts passiert ist.
-- **Ausschalten:** Schalter im Erweiterungs-Menü, **Alt+Shift+K** (Mac: ⌥⇧K), oder pro Seite pausieren (im Toast oder Menü).
+Cookie Autopilot is a Chrome extension that answers cookie banners for you. Pick once: **Essential only** (reject everything optional) or **Accept all**. From then on, a small ring appears over the button it is about to click, counts down for two seconds, and then clicks. Press Esc or click anywhere to stop it.
 
-## Installieren
+## Highlights
 
-1. Chrome → `chrome://extensions` → oben rechts **Entwicklermodus** an.
-2. **Entpackte Erweiterung laden** → den Ordner `dist/` in diesem Verzeichnis wählen.
-3. Optional: Puzzle-Symbol → Cookie Autopilot anpinnen.
+- **One choice, every site.** Essential only or Accept all, for OneTrust, Cookiebot, Usercentrics, Didomi, Sourcepoint, consentmanager, TrustArc and many more: about 1,900 banner rules from DuckDuckGo's open-source [autoconsent](https://github.com/duckduckgo/autoconsent), plus text detection for banners without a rule.
+- **You stay in control.** The countdown ring points at the exact button. Esc, a click on the ring or anywhere on the page cancels. Pause any site with one click, or everything with Alt+Shift+K.
+- **No guessing.** Where a site makes rejecting impossible ("pay or okay" walls, banners with no reject button, settings that can't be saved), Cookie Autopilot clicks nothing, tells you why, and offers the remaining choice as a button for you to press.
+- **Never signs you up.** Buttons that lead to a subscription, payment or sign-in ("Reject & subscribe", "Log in with Contentpass") are never clicked.
+- **See what's stored.** The cookie report lists every cookie of the site and the third parties it loaded, marks what is new since your answer, and shows the consent signal (IAB TCF) the site passes on to advertisers.
+- **Private by design.** No servers, no analytics, no account, no remote code. Everything runs in your browser. See [PRIVACY.md](PRIVACY.md).
+- **Open source.** MIT licensed. English and German, and ready for more languages.
 
-`dist/` ist fertig gebaut, du brauchst dafür kein npm.
+## Install
 
-## Cookie-Bericht
+- **Chrome Web Store:** coming soon.
+- **From source:** `npm install && npm run build`, then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `dist/` folder.
 
-Im Erweiterungs-Menü („Cookie-Bericht“) oder im Toast („Cookies“) öffnet sich ein Bericht für den Tab:
+## How it handles tricky banners
 
-- **Was das Plugin getan hat** (abgelehnt, akzeptiert, ausgeblendet, dir überlassen …).
-- **Einwilligungs-Signal der Seite** (IAB TCF, falls die Seite es nutzt): für jeden der 11 Zwecke „eingewilligt“, „berechtigtes Interesse“ oder „nein“, dazu die Zahl der Anbieter mit Einwilligung bzw. berechtigtem Interesse.
-- **Alle gespeicherten Cookies** der Seite und der Domains, die sie im Tab geladen hat, mit Ablauf, Größe und Eigenschaften. Markiert ist, was **seit deiner Antwort neu oder geändert** ist (das Plugin merkt sich den Zustand direkt vor dem Klick).
-- **„Bekannt als“** (Werbung/Analyse/Einwilligung) beruht nur auf einer kleinen Liste bekannter Cookie-Namen (`src/cookie-db.js`). Unbekannte Cookies bleiben unmarkiert, statt geraten zu werden.
-
-Nicht enthalten: Local Storage, IndexedDB und ähnliche Speicher.
-
-## Wie es arbeitet
-
-Die Erkennung und das Klicken übernimmt [autoconsent](https://github.com/duckduckgo/autoconsent) von DuckDuckGo
-(MPL-2.0, ~1.900 Regeln für OneTrust, Cookiebot, Usercentrics, Didomi, Sourcepoint, consentmanager, TrustArc u. v. m.,
-inkl. Shadow DOM und iframes). Diese Extension hält autoconsent nach dem Erkennen an, zeigt den Countdown
-und gibt erst danach das Signal.
-
-**Wo es Grenzen gibt, rät das Plugin nicht**, sondern sagt es dir im Toast und lässt das Banner offen:
-
-| Situation | Was passiert |
+| Situation | What Cookie Autopilot does |
 |---|---|
-| „Pay or Okay“ von Sourcepoint mit „Einstellungen“ (z. B. stern.de) | „Nur Essenzielle“: Einstellungen öffnen → bei jedem Zweck „Ablehnen“ → „Ausgewählten zustimmen“ (ein Countdown für den ganzen Ablauf). „Alle akzeptieren“: „Zustimmen und weiter“ |
-| „Pay or Okay“, bei dem die Seite für kostenlose Nutzung bestimmte Zwecke verlangt („Erforderlich für kostenfreie Nutzung“, z. B. welt.de) | Nichts geklickt. Toast listet die verlangten Zwecke und bietet „Diesen N zustimmen“ (Rest wird abgelehnt) – erst dein Klick löst das aus |
-| „Pay or Okay“, bei dem „Ausgewählten zustimmen“ gesperrt bleibt, bis man einige Zwecke annimmt, die nur „Zustimmen“ und kein „Ablehnen“ haben (z. B. zeit.de) | Alles Optionale wird abgelehnt, der Dialog bleibt offen. Toast nennt die Zwecke ohne Ablehnen-Knopf und bietet „Diesen N zustimmen“ – erst dein Klick löst das aus |
-| „Pay or Okay“, dessen Einstellungen nur „Einverstanden“ anbieten, kein Ablehnen und kein Speichern (z. B. faz.net) | Einstellungen werden geöffnet, dann nichts weiter geklickt. Toast sagt, dass Ablehnen dort nicht geht, und bietet „Einverstanden“ als deinen Klick |
-| Banner bietet nur „Zustimmen“, ohne Ablehnen und ohne Einstellungen; die Alternative ist ein Abo außerhalb des Banners (z. B. golem.de) | Nichts geklickt. Toast „Ablehnen geht hier nicht“ und bietet „Zustimmen und weiter“ als deinen Klick |
-| Contentpass („Weiter mit Werbung … oder mit Contentpass“, z. B. mtb-news.de) | „Nur Essenzielle“: nichts geklickt – Ablehnen wird dort ohne Abo abgewiesen. Toast erklärt das und bietet „Einwilligen & weiter“ als deinen Klick. „Alle akzeptieren“: „Einwilligen & weiter“ |
-| Knöpfe wie „Ablehnen & abonnieren“, „… einloggen“ | werden nie geklickt |
-| Banner kommt nach dem Speichern wieder | Kein zweiter Durchlauf, Toast „Bitte selbst entscheiden“ |
-| „Pay or Okay“ ohne Einstellungen, oder unbekanntes Banner ohne eindeutigen „Ablehnen“-Knopf (z. B. nur „OK“) | Nichts geklickt, Toast „Bitte selbst entscheiden“ |
-| Regel kann das Banner nur ausblenden (Ausnahme: die reine Ausblende-Regel für Sourcepoint ist abgeschaltet, dort wird echt beantwortet oder Bescheid gesagt) | „Nur Essenzielle“: wird ausgeblendet, Toast sagt „nicht beantwortet“. „Alle akzeptieren“: nichts geklickt, Toast |
-| Antwort schlägt fehl (auch: „Speichern“ gesperrt oder Dialog bleibt nach dem Klick stehen) | Toast „Nicht beantwortet – bitte selbst wählen“ mit Grund und den Knöpfen, die bis dahin geklickt wurden |
-| Banner im Shadow DOM, das erst nach dem Laden erscheint (z. B. ePaaS auf bmw.de) | wird erkannt und normal beantwortet; der Kreis zeigt auf den Knopf im Banner |
-| Eigene Pay-or-Okay-Wand der Seite statt CMP-Banner: nur Zustimmen oder Abo (z. B. kicker.de, corriere.it, marca.com, wp.pl nach „Odrzucam“) | „Nur Essenzielle“: nichts geklickt, Toast „Ganz ablehnen nur mit Abo“ mit dem Zustimmen-Knopf als deinem Klick. „Alle akzeptieren“: Countdown, dann Zustimmen |
-| Regel will einen Knopf wie „Rifiuta e abbonati“ klicken (z. B. iubenda auf repubblica.it) | Knöpfe zu Abo oder Login (de/en/fr/it/es/pl) werden nie geklickt; stattdessen derselbe Toast |
-| „Ablehnen“ leitet auf eine Anmeldeseite derselben Website um (z. B. lefigaro.fr) | Dort wird nichts beantwortet; Toast „Die Seite will eine Anmeldung“ |
-| „Ablehnen“ im Banner führt auf eine eigene Einstellungsseite (z. B. kleinanzeigen.de/gdpr) | Dort wird ohne neuen Countdown „Alle ablehnen …“ geklickt, aber nur, wenn es genau einen solchen Knopf gibt; sonst Toast |
-| Kein Knopf eindeutig zuordenbar (Antwort läuft über die Schnittstelle des Banners) | Countdown als kleine Pille unten mittig („Ablehnen“/„Akzeptieren“) statt Kreis über einem Knopf |
+| Normal banner with a reject or accept button | Countdown over that button, then click |
+| Reject only works through the settings dialog | Opens the settings, rejects each optional purpose, saves (one countdown for the whole flow) |
+| Pay or okay: accept or subscribe, no free way to reject | In Essential only: clicks nothing and offers the accept button as your own click. In Accept all: accepts |
+| The site requires some purposes for free use, or keeps "Save" locked until you accept them | Rejects the rest and lists those purposes, with a button to accept just those |
+| A rule would only hide the banner | Essential only: hides it and says it was not answered. Accept all: clicks the accept button if there is exactly one, otherwise leaves it to you |
+| The banner comes back, or the click had no effect | No second attempt; tells you to choose yourself |
+| Reject leads to a sign-in page | Answers nothing there and tells you |
 
-„Accept none“ gibt es bewusst nicht: Kein Banner erlaubt es, auch essenzielle Cookies abzulehnen, „Nur Essenzielle“ ist also schon die strengste Antwort.
+The toolbar badge shows the result per tab: ✓ answered, ? your call, ! failed, – cancelled, II paused.
 
-Der Countdown kommt in der Regel nur beim ersten Besuch einer Seite, weil die Seite sich deine Antwort merkt.
+There is no "reject even essential cookies" mode: no banner offers it, so Essential only is already the strictest answer.
 
-Das Symbol in der Toolbar zeigt pro Tab: ✓ beantwortet, ? bitte selbst entscheiden, ! fehlgeschlagen, – abgebrochen, II pausiert, AUS = global aus.
+## Privacy
 
-## Sprache
+Cookie Autopilot sends nothing anywhere. The banner rules ship inside the extension. Cookie reports are built on your device and kept only in memory until the browser closes. Your settings are stored with `chrome.storage.sync`, so Chrome syncs them between your own devices if you use Chrome Sync. Details: [PRIVACY.md](PRIVACY.md).
 
-Das Plugin spricht Deutsch, wenn in Chrome Deutsch als bevorzugte Sprache eingestellt ist (`chrome://settings/languages`, oberste Sprache der Liste), sonst Englisch. Nach einer Änderung dort die Erweiterung in `chrome://extensions` neu laden. Die Namen von Knöpfen und Zwecken in Toasts stammen von der jeweiligen Seite und bleiben in deren Sprache.
+## Language
 
-## Test auf echten Seiten
+The extension follows Chrome's display language: German if Chrome is set to German, English otherwise. Button and purpose names in notes come from the site itself and stay in the site's language.
 
-`test/real/` enthält ein Testskript, das das Plugin aus `dist/` in Chromium (Playwright, unsichtbar) lädt und echte Seiten aufruft – je Seite und Modus mit frischem Profil:
+**Add a language:** copy `src/_locales/en/messages.json` to `src/_locales/<code>/messages.json` (for example `fr`), translate the `message` values and keep `$1` … `$9`, which the code fills in. The `description` fields are notes for translators. `npm run check-i18n` reports missing keys and placeholder mismatches.
+
+## Development
 
 ```bash
-cd test/real
 npm install
-npx playwright install chromium
-CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" node run.mjs                     # die 25 meistbesuchten .de-Seiten, beide Modi
-CHROME=… node run.mjs accept,reject @eu @us               # Listen aus lists.mjs: @de (Standard), @eu, @us
-CHROME=… node run.mjs reject,accept spiegel.de heise.de   # beliebige Seiten
-CHROME=… REPEAT=2 node run.mjs accept otto.de             # mehrfach
-CHROME=… PARALLEL=8 COUNTDOWN=1000 node run.mjs @eu   # 8 Browser gleichzeitig (Standard 4), mit Countdown (Standard 0)
+npm run build      # build into dist/
+npm run watch      # rebuild on change
+npm run update     # pull the latest autoconsent rules, then build
+npm run release    # build and pack release/cookie-autopilot-<version>.zip for the Chrome Web Store
 ```
 
-Pro Seite: was das Plugin getan hat (Status wie im Popup), ob das Banner nach dem Neuladen wiederkommt, das TCF-Signal, ein Protokoll der Erkennung und Screenshots – alles in `test/real/out/` (`results.json`). `CHROME` muss auf das volle Chromium zeigen; die abgespeckte Headless-Shell von Playwright lädt keine Erweiterungen. Seiten mit Bot-Schutz (z. B. amazon, ebay, kicker, mobile.de) zeigen dem automatisierten Browser nur eine Sperrseite – die lassen sich so nicht testen, dort hilft nur ein Blick im normalen Chrome.
+After a build, click ↻ for Cookie Autopilot in `chrome://extensions`.
 
-## Regeln aktualisieren / selbst bauen
+### Project layout
+
+- `src/background.js`: service worker. Serves rules and config to autoconsent, runs its predefined page snippets, keeps the badge and per-tab status.
+- `src/content.js`: runs in every frame. Drives autoconsent, decides whether to act or leave it to you, shows the countdown, logs clicks.
+- `src/ui.js`: countdown ring and notes, in a closed shadow DOM in the top layer so page styles and modal dialogs can't interfere.
+- `src/popup.*`, `src/report.*`: the toolbar menu and the cookie report. `src/cookies.js` collects the report's data, `src/cookie-db.js` holds the small list of well-known cookie names.
+- `src/i18n.js`, `src/_locales/`: all user-facing text.
+- `build.mjs`: esbuild bundling into `dist/`.
+- `store/`: Chrome Web Store listing texts and permission justifications (`listing.md`), images, and the scripts that make them (`make-images/`).
+- `scripts/check-i18n.mjs`: checks that every locale has all keys and matching placeholders.
+
+### Testing on real sites
+
+`test/real/` loads `dist/` into Chromium via Playwright and opens real sites, with a fresh profile per site and mode. It records what the extension did, whether the banner returns after a reload, the TCF signal, a detection log and screenshots in `test/real/out/`.
 
 ```bash
-npm install          # einmalig
-npm run update       # neueste autoconsent-Regeln holen und dist/ neu bauen
-npm run build        # nur neu bauen (z. B. nach Änderungen in src/)
+cd test/real && npm install && npx playwright install chromium
+export CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+node run.mjs                              # 25 popular German sites, both modes
+node run.mjs accept,reject @eu @us        # lists from lists.mjs: @de (default), @eu, @us
+node run.mjs reject spiegel.de heise.de   # any sites
+PARALLEL=8 COUNTDOWN=1000 node run.mjs @eu
 ```
 
-Danach in `chrome://extensions` bei Cookie Autopilot auf ↻ (Neu laden) klicken.
+`CHROME` must point to full Chromium: Playwright's headless shell can't load extensions. Sites with bot protection show the automated browser a block page; check those by hand in normal Chrome.
 
-## Aufbau
+### Troubleshooting
 
-- `src/background.js` – Service Worker: Regeln/Konfiguration an autoconsent, Eval-Snippets, Badge, Weiterleiten von Toasts an den Hauptframe
-- `src/content.js` – läuft in jedem Frame: autoconsent, Entscheidung (handeln oder dem Nutzer überlassen), Countdown, Klick-Protokoll
-- `src/ui.js` – Countdown-Kreis und Toasts (geschlossenes Shadow DOM, Top-Layer, damit auch Modal-Dialoge sie nicht verdecken)
-- `src/popup.*` – Menü der Erweiterung
-- `src/i18n.js`, `src/_locales/` – Sprachwahl (Deutsch/Englisch); Texte stehen als `L('Deutsch', 'English')` direkt im Code
-- `build.mjs` – esbuild-Bundling nach `dist/`
+- Something odd on a site: click **Pause here** in the note, or press Alt+Shift+K.
+- Errors appear with the prefix `[Cookie Autopilot]` in the page console and in the service worker console (`chrome://extensions`).
 
-## Fehlersuche
+## License
 
-- Etwas Seltsames passiert auf einer Seite → im Toast **„Hier pausieren“** oder Alt+Shift+K.
-- Konsole der Seite bzw. „Service Worker“ in `chrome://extensions` zeigen Fehler mit dem Präfix `[Cookie Autopilot]`.
+MIT, see [LICENSE](LICENSE). The bundled autoconsent library is MPL-2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

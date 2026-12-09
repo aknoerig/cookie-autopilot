@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Example News</title><link rel="stylesheet" href="common.css">
+<style>
+#onetrust-banner-sdk{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:880px;background:#fff;border-radius:14px;padding:24px 28px;box-shadow:0 12px 40px #0004;font-family:system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:14px 24px;align-items:center}
+#onetrust-banner-sdk h2{grid-column:1/-1;margin:0;font-size:18px}#onetrust-banner-sdk p{margin:0;font-size:14px;color:#444;line-height:1.45}
+.btns{display:flex;gap:10px}#onetrust-banner-sdk button{font:600 14px system-ui;padding:11px 18px;border-radius:8px;border:1.5px solid #1d1d1f;background:#fff;cursor:pointer}
+#onetrust-accept-btn-handler{background:#1d1d1f!important;color:#fff}#onetrust-pc-btn-handler{border:none!important;text-decoration:underline}
+</style></head><body>
+<header><div class="logo">Example<span>News</span></div><nav id="nav"></nav></header>
+<main><section class="hero"><div class="img"></div><h1 id="h1"></h1><p id="teaser"></p></section>
+<section class="side" id="side"></section></main>
+<div id="onetrust-consent-sdk"><div id="onetrust-banner-sdk"><h2 id="bt"></h2><p id="bp"></p><div class="btns">
+<button id="onetrust-pc-btn-handler"></button><button id="onetrust-reject-all-handler"></button><button id="onetrust-accept-btn-handler"></button></div></div></div>
+<script>
+const de = new URLSearchParams(location.search).get('lang') === 'de';
+const T = de ? {
+  nav:['Politik','Wirtschaft','Wissen','Kultur','Sport'], h1:'Stadtwälder speichern mehr Wasser als gedacht',
+  teaser:'Eine neue Langzeitstudie zeigt, wie Bäume in Städten Starkregen abfedern – und was Gemeinden daraus lernen können.',
+  side:[['Wissen','Warum Zugvögel immer früher zurückkehren'],['Kultur','Ein Museum ohne Wände: Kunst im Stadtpark'],['Wirtschaft','Reparieren statt wegwerfen: Werkstätten im Aufwind'],['Sport','Laufen im Winter: Fünf Tipps für kalte Tage']],
+  bt:'Wir respektieren deine Privatsphäre', bp:'Wir und unsere 34 Partner verwenden Cookies, um Inhalte zu personalisieren, Werbung anzuzeigen und Zugriffe zu analysieren.',
+  pc:'Einstellungen', rej:'Alle ablehnen', acc:'Alle akzeptieren'
+} : {
+  nav:['Politics','Business','Science','Culture','Sport'], h1:'City forests hold far more water than expected',
+  teaser:'A new long-term study shows how urban trees soften heavy rain – and what towns can learn from it.',
+  side:[['Science','Why migrating birds return earlier every year'],['Culture','A museum without walls: art in the park'],['Business','Repair, don\'t replace: workshops are booming'],['Sport','Running in winter: five tips for cold days']],
+  bt:'We value your privacy', bp:'We and our 34 partners use cookies to personalise content, show ads and analyse traffic.',
+  pc:'Settings', rej:'Reject all', acc:'Accept all'
+};
+document.documentElement.lang = de ? 'de' : 'en';
+nav.innerHTML = T.nav.map(n=>`<span>${n}</span>`).join('');
+h1.textContent=T.h1; teaser.textContent=T.teaser;
+const grads=['#c97b63,#e8b298','#6c7a89,#b8c4cc','#8a9a5b,#d1d9a7','#3d5a80,#98c1d9'];
+side.innerHTML=T.side.map(([k,h],i)=>`<article><div class="img" style="background:linear-gradient(135deg,${grads[i]})"></div><div><div class="k">${k}</div><h3>${h}</h3></div></article>`).join('');
+bt.textContent=T.bt; bp.textContent=T.bp;
+document.getElementById('onetrust-pc-btn-handler').textContent=T.pc;
+document.getElementById('onetrust-reject-all-handler').textContent=T.rej;
+document.getElementById('onetrust-accept-btn-handler').textContent=T.acc;
+document.cookie='session_id=8f2c1e7a; path=/'; document.cookie='lang='+(de?'de':'en')+'; path=/; max-age=31536000';
+let tc={eventStatus:'cmpuishown',purpose:{consents:{},legitimateInterests:{}},vendor:{consents:{},legitimateInterests:{}}};
+window.__tcfapi=(cmd,v,cb)=>cb({cmpId:28,gdprApplies:true,...tc},true);
+for (const b of document.querySelectorAll('#onetrust-banner-sdk button')) b.onclick=()=>{
+  window.__choice=b.id; document.getElementById('onetrust-banner-sdk').style.display='none';
+  const acc = b.id==='onetrust-accept-btn-handler';
+  document.cookie='OptanonAlertBoxClosed='+new Date().toISOString()+'; path=/; max-age=31536000';
+  document.cookie='OptanonConsent=isGpcEnabled=0&groups=C0001%3A1%2CC0002%3A'+(acc?1:0)+'%2CC0004%3A'+(acc?1:0)+'; path=/; max-age=31536000';
+  const all=Object.fromEntries([1,2,3,4,5,6,7,8,9,10,11].map(i=>[i,acc]));
+  const li=Object.fromEntries([2,7,8,9,10].map(i=>[i,!acc]));
+  const vc=Object.fromEntries(Array.from({length:34},(_,i)=>[i+1,acc])); const vl=Object.fromEntries(Array.from({length:34},(_,i)=>[i+1,!acc&&i<21]));
+  tc={eventStatus:'useractioncomplete',tcString:'x',purpose:{consents:all,legitimateInterests:li},vendor:{consents:vc,legitimateInterests:vl}};
+  if (acc){document.cookie='_ga=GA1.1.1234567890.1765300000; path=/; max-age=63072000';document.cookie='_gid=GA1.1.987654321; path=/; max-age=86400';}
+};
+</script></body></html>

@@ -97,9 +97,9 @@ async function render() {
     chrome.runtime.sendMessage({ type: 'ccb:getReport', tabId: tab.id }).then((r) => {
       if (!r || r.error) return ($('cookie-summary').textContent = i18n('noCookiesToAnalyse'));
       const s = r.summary;
-      const parts = [`${s.total} Cookies`];
-      if (s.advertising || s.analytics) parts.push(`${s.advertising + s.analytics} ${i18n('knownTrackers')}`);
-      if (r.beforeAt) parts.push(`${s.changed} ${i18n('newSinceAnswer')}`);
+      const parts = [i18n('countCookies', [s.total])];
+      if (s.advertising || s.analytics) parts.push(i18n('countKnownTrackers', [s.advertising + s.analytics]));
+      if (r.beforeAt) parts.push(i18n('countNewSinceAnswer', [s.changed]));
       $('cookie-summary').textContent = parts.join(' · ');
     });
     $('open-report').onclick = () => {

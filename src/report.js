@@ -4,7 +4,7 @@ import { prettyCmp } from './shared.js';
 const $ = (id) => document.getElementById(id);
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
 
-// Kurzbezeichnungen der TCF-Zwecke (IAB TCF v2.2)
+// Short names of the TCF purposes (IAB TCF v2.2)
 localizePage();
 
 const PURPOSES = {
@@ -21,7 +21,7 @@ const PURPOSES = {
   11: i18n('tcfPurpose11'),
 };
 
-// Interne Werte (auch CSS-Klassen) → Anzeige
+// Internal values (also CSS classes) → display text
 const CATEGORY = { Einwilligung: i18n('consent'), Analyse: i18n('analytics'), Werbung: i18n('advertising') };
 const CHANGE = { new: i18n('new'), changed: i18n('changed') };
 
@@ -108,8 +108,8 @@ function renderTcf(tcf) {
   summary.innerHTML = `<b></b>`;
   summary.querySelector('b').textContent =
     (nCons === 0 ? i18n('noConsentToAnyPurpose') : i18n('consentToOf11Purposes', [nCons])) +
-    ` · ${tcf.vendorConsents} ${i18n('vendorsWithConsent')}` +
-    ` · ${tcf.vendorLI} ${i18n('vendorsRelyOnLegitimateInterest')}`;
+    ' · ' + i18n('countVendorsWithConsent', [tcf.vendorConsents]) +
+    ' · ' + i18n('countVendorsLegitimateInterest', [tcf.vendorLI]);
   box.appendChild(summary);
   const grid = document.createElement('div');
   grid.className = 'tcf-grid';

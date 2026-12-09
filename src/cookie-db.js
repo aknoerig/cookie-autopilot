@@ -1,8 +1,8 @@
 import { i18n } from './i18n.js';
-// Kleine Liste bekannter Cookie-Namen. Zuordnung nur über den Namen – im Bericht als
-// „bekannt als …“ gekennzeichnet, nicht als Gewissheit. Unbekannte bleiben unklassifiziert.
+// A small list of well-known cookie names. Matching is by name only, so the report labels it
+// "known as …", not as a certainty. Unknown cookies stay unclassified.
 const DB = [
-  // Einwilligung speichern (notwendig, damit die Seite deine Wahl kennt)
+  // Store consent (needed so the site remembers your choice)
   [/^euconsent(-v2)?$/, 'Einwilligung', i18n('tcfConsentStringStoresYour')],
   [/^(OptanonConsent|OptanonAlertBoxClosed)$/, 'Einwilligung', i18n('onetrustStoresYourChoice')],
   [/^CookieConsent$/, 'Einwilligung', i18n('cookiebotStoresYourChoice')],
@@ -12,7 +12,7 @@ const DB = [
   [/^(__cmpconsent.*|__cmpcc.*|__cmpcvc.*|__cmpccx.*)$/, 'Einwilligung', i18n('consentmanagerStoresYourChoice')],
   [/^(cookieyes-consent|cookielawinfo-.*|cmplz_.*|borlabs-cookie|BorlabsCookie)$/, 'Einwilligung', i18n('cookieBannerPluginStoresYour')],
   [/^(addtl_consent|gdpr|gdpr_consent|cookie_consent|cookieconsent_status)$/, 'Einwilligung', i18n('storesYourChoice')],
-  // Statistik / Analyse
+  // Statistics / analytics
   [/^(_ga|_ga_.*|_gid|_gat.*|__utm.)$/, 'Analyse', 'Google Analytics'],
   [/^(_pk_.*|MATOMO_SESSID)$/, 'Analyse', 'Matomo'],
   [/^(_hj.*)$/, 'Analyse', 'Hotjar'],
@@ -21,7 +21,7 @@ const DB = [
   [/^(wt3_.*|wteid_.*|wt_.*)$/, 'Analyse', 'Mapp/Webtrekk'],
   [/^(ioam.*|i00)$/, 'Analyse', i18n('infonlineAudienceMeasurement')],
   [/^(_chartbeat.*|_cb|_cb_svref)$/, 'Analyse', 'Chartbeat'],
-  // Werbung / Tracking (mehrdeutige Namen nur zusammen mit der Domain des Anbieters)
+  // Advertising / tracking (ambiguous names only together with the vendor's domain)
   [/^(_gcl_.*|__gads|__gpi|__eoi)$/, 'Werbung', 'Google Ads'],
   [/^(IDE|DSID|test_cookie|ar_debug)$/, 'Werbung', 'Google DoubleClick', /doubleclick\.net$/],
   [/^(NID|AEC|1P_JAR|SOCS)$/, 'Werbung', i18n('googleInclAdvertising'), /google\.[a-z.]+$/],

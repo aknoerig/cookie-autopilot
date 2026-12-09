@@ -403,11 +403,11 @@
   "noCookiesToAnalyse": {
     "message": "No cookies to analyse."
   },
-  "knownTrackers": {
-    "message": "known trackers"
+  "countKnownTrackers": {
+    "message": "$1 known trackers"
   },
-  "newSinceAnswer": {
-    "message": "new since answer"
+  "countNewSinceAnswer": {
+    "message": "$1 new since your answer"
   },
   "tcfPurpose1": {
     "message": "Store and/or access information on a device"
@@ -517,11 +517,11 @@
   "consentToOf11Purposes": {
     "message": "Consent to $1 of 11 purposes"
   },
-  "vendorsWithConsent": {
-    "message": "vendors with consent"
+  "countVendorsWithConsent": {
+    "message": "$1 vendors with consent"
   },
-  "vendorsRelyOnLegitimateInterest": {
-    "message": "vendors rely on “legitimate interest”"
+  "countVendorsLegitimateInterest": {
+    "message": "$1 vendors rely on “legitimate interest”"
   },
   "consented": {
     "message": "consented"
@@ -564,5 +564,8 @@
   },
   "close": {
     "message": "Close"
+  },
+  "countCookies": {
+    "message": "$1 cookies"
   }
 }

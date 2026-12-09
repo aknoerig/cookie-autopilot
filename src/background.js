@@ -1,11 +1,11 @@
 import { i18n } from './i18n.js';
-// Service Worker: liefert Regeln und Konfiguration an autoconsent, führt Eval-Snippets aus,
-// leitet UI-Nachrichten an den Hauptframe weiter und pflegt Badge und Tab-Status.
+// Service worker: serves rules and config to autoconsent, runs eval snippets,
+// relays UI messages to the top frame and keeps the badge and per-tab status up to date.
 import { evalSnippets, filterCompactRules } from '@duckduckgo/autoconsent';
 import { getSettings, updateSettings, siteOf, isPaused, prettyCmp } from './shared.js';
 import { snapshotBefore, buildReport } from './cookies.js';
 
-// ---------- Regeln ----------
+// ---------- Rules ----------
 let compactRules = null;
 let fullRulesWithOptIn = null;
 
@@ -17,7 +17,7 @@ async function loadCompact() {
 async function loadFull() {
   if (!fullRulesWithOptIn) {
     const { autoconsent } = await (await fetch(chrome.runtime.getURL('rules/rules.json'))).json();
-    // Für "Alle akzeptieren" nur Regeln, die überhaupt einen Zustimmungs-Weg kennen
+    // For "Accept all", only rules that know a way to accept at all
     fullRulesWithOptIn = autoconsent.filter((r) => Array.isArray(r.optIn) && r.optIn.length > 0);
   }
   return fullRulesWithOptIn;
@@ -43,22 +43,22 @@ function autoconsentConfig(enabled, debug = false) {
   return {
     enabled,
     autoAction: null,
-    // Diese Regel blendet Sourcepoint-Banner im Hauptframe nur aus – auch „Pay or Okay“-Wände.
-    // Wir beantworten Sourcepoint lieber im Banner-iframe (siehe content.js) oder sagen Bescheid.
-    disabledCmps: ['sourcepoint-top'], // wir entscheiden selbst, wann geklickt wird (Countdown)
-    enablePrehide: false, // Banner sichtbar lassen, damit man sieht, was passiert
+    // This rule only hides Sourcepoint banners in the top frame, including pay-or-okay walls.
+    // We answer Sourcepoint inside the banner iframe instead (see content.js) or tell the user.
+    disabledCmps: ['sourcepoint-top'], // we decide ourselves when to click (countdown)
+    enablePrehide: false, // keep banners visible so the user sees what happens
     enableCosmeticRules: true,
     enableGeneratedRules: true,
     enableHeuristicDetection: true,
     enablePopupMutationObserver: true,
-    heuristicMode: 'tier2', // erkennen ja – ob gehandelt wird, entscheidet content.js streng
+    heuristicMode: 'tier2', // detect, yes; content.js decides strictly whether to act
     detectRetries: 20,
-    // settings.debug (nur für Testläufe, siehe test/real): Ablauf von autoconsent in der Konsole der Seite
+    // settings.debug (test runs only, see test/real): log autoconsent's steps to the page console
     logs: { lifecycle: debug, rulesteps: false, detectionsteps: false, evals: false, errors: debug, messages: false, waits: false },
   };
 }
 
-// ---------- Badge & Tab-Status ----------
+// ---------- Badge & tab status ----------
 const BADGE = {
   done: { text: '✓', color: '#16a34a' },
   hidden: { text: '✓', color: '#64748b' },
@@ -92,12 +92,12 @@ chrome.runtime.onStartup.addListener(refreshGlobalBadge);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.settings) refreshGlobalBadge();
 });
-chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(`tab-${tabId}`));
+chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove([`tab-${tabId}`, `flow-${tabId}`]));
 
-// ---------- Bestätigung über Frames hinweg ----------
-// Nach einem Countdown laufen Folgeschritte im selben Tab (z. B. Einstellungs-Dialog in neuem iframe)
-// ohne zweiten Countdown. Mehrstufige Abläufe melden sich mit einer Frist an; kommt bis dahin kein
-// Ergebnis, sagen wir dem Nutzer Bescheid.
+// ---------- Confirmation across frames ----------
+// After one countdown, follow-up steps in the same tab (e.g. a settings dialog in a new iframe) run
+// without a second countdown. Multi-step flows register with a deadline; if no result arrives by
+// then, we tell the user.
 const flowTimers = new Map();
 
 async function getFlow(tabId) {
@@ -123,7 +123,7 @@ async function applyStatus(tabId, tabUrl, status) {
   await setTabStatus(tabId, { ...status, cmpLabel: prettyCmp(status.cmp), site: siteOf(tabUrl) });
 }
 
-// ---------- Nachrichten ----------
+// ---------- Messages ----------
 function toTop(tabId, msg) {
   return chrome.tabs.sendMessage(tabId, msg, { frameId: 0 }).catch(() => {});
 }
@@ -170,14 +170,14 @@ async function handle(msg, sender) {
       return;
     }
 
-    // --- eigene UI-Nachrichten ---
+    // --- our own UI messages ---
     case 'ccb:confirm': {
       const flow = (await getFlow(tabId)) || {};
       await setFlow(tabId, { ...flow, confirmedUntil: Date.now() + 30000 });
       return;
     }
     case 'ccb:flowStart': {
-      // ein Zwischenschritt wurde geklickt; das Ergebnis muss in timeoutMs kommen
+      // an intermediate step was clicked; the result must arrive within timeoutMs
       const flow = (await getFlow(tabId)) || {};
       await setFlow(tabId, {
         ...flow,
@@ -213,8 +213,8 @@ async function handle(msg, sender) {
       return;
     }
     case 'ccb:deferredDone': {
-      // Erfolg erst melden, wenn das Banner-iframe nach dem Klick nicht widerspricht
-      // (Sourcepoint entfernt es beim Speichern; bleibt es stehen, meldet content.js 'ccb:cancelDeferred').
+      // Only report success if the banner iframe does not object after the click
+      // (Sourcepoint removes it on save; if it stays, content.js sends 'ccb:cancelDeferred').
       const key = `${tabId}:${frameId}`;
       clearTimeout(deferred.get(key));
       deferred.set(
@@ -234,7 +234,7 @@ async function handle(msg, sender) {
       return;
     }
     case 'ccb:toast': {
-      // Toasts erscheinen immer im Hauptframe, auch wenn das Banner in einem iframe sitzt
+      // Toasts always appear in the top frame, even if the banner lives in an iframe
       await toTop(tabId, { type: 'ccb:showToast', toast: msg.toast });
       return;
     }
@@ -270,7 +270,7 @@ async function handle(msg, sender) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'ccb:beforeAnswer') {
-    // Schnappschuss der Cookies, bevor wir klicken (für „neu nach deiner Antwort“)
+    // Snapshot the cookies before we click (for "new since your answer")
     const tab = sender.tab;
     snapshotBefore(tab.id, tab.url)
       .catch(() => {})
@@ -294,7 +294,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return false;
 });
 
-// ---------- Tastenkürzel ----------
+// ---------- Keyboard shortcut ----------
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'toggle-enabled') return;
   const s = await updateSettings({ enabled: !(await getSettings()).enabled });

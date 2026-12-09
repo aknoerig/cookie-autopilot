@@ -234,7 +234,7 @@
     "message": "Kein eindeutiger „Ablehnen“-Knopf erkannt (nur „OK“/„Akzeptieren“ oder Einstellungen)."
   },
   "planRejectThenSave": {
-    "message": "Ablehnen: optionale Zwecke ablehnen, dann „$2“"
+    "message": "Ablehnen: optionale Zwecke ablehnen, dann „$1“"
   },
   "thereIsOnlyAHide": {
     "message": "Für dieses Banner gibt es nur eine Ausblende-Regel, keine Zustimmung."
@@ -398,11 +398,11 @@
   "noCookiesToAnalyse": {
     "message": "Keine Cookies auswertbar."
   },
-  "knownTrackers": {
-    "message": "bekannte Tracker"
+  "countKnownTrackers": {
+    "message": "$1 bekannte Tracker"
   },
-  "newSinceAnswer": {
-    "message": "neu seit Antwort"
+  "countNewSinceAnswer": {
+    "message": "$1 neu seit Antwort"
   },
   "tcfPurpose1": {
     "message": "Informationen auf dem Gerät speichern/abrufen"
@@ -512,11 +512,11 @@
   "consentToOf11Purposes": {
     "message": "Einwilligung in $1 von 11 Zwecken"
   },
-  "vendorsWithConsent": {
-    "message": "Anbieter mit Einwilligung"
+  "countVendorsWithConsent": {
+    "message": "$1 Anbieter mit Einwilligung"
   },
-  "vendorsRelyOnLegitimateInterest": {
-    "message": "Anbieter berufen sich auf „berechtigtes Interesse“"
+  "countVendorsLegitimateInterest": {
+    "message": "$1 Anbieter berufen sich auf „berechtigtes Interesse“"
   },
   "consented": {
     "message": "eingewilligt"
@@ -559,5 +559,8 @@
   },
   "close": {
     "message": "Schließen"
+  },
+  "countCookies": {
+    "message": "$1 Cookies"
   }
 }

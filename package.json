@@ -8,7 +8,8 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "update": "npm install @duckduckgo/autoconsent@latest && npm run build",
-    "release": "node build.mjs --release"
+    "release": "node build.mjs --release",
+    "check-i18n": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@duckduckgo/autoconsent": "^18.21.0",

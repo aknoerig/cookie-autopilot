@@ -1,8 +1,8 @@
 import { i18n } from './i18n.js';
-// Gemeinsame Einstellungen und Hilfsfunktionen
+// Shared settings and helpers
 export const DEFAULT_SETTINGS = {
   enabled: true,
-  mode: 'reject', // 'reject' = nur Essenzielle, 'accept' = alle akzeptieren
+  mode: 'reject', // 'reject' = essential only, 'accept' = accept all
   countdownMs: 2000,
   toasts: true,
   pausedSites: [],
@@ -39,7 +39,7 @@ export const MODE_LABEL = {
   accept: i18n('acceptAll'),
 };
 
-// Lesbarer Name für eine erkannte Banner-Regel
+// Readable name for a detected banner rule
 export function prettyCmp(name) {
   if (!name) return i18n('cookieBanner');
   if (name.startsWith('HEURISTIC')) return i18n('bannerWithoutAKnownRule');

@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Example Sports</title><link rel="stylesheet" href="common.css">
+<style>.fancybox-container{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:99;font-family:system-ui,sans-serif}
+#kick__pur__layer{background:#fff;width:600px;padding:30px 34px;border-radius:14px}#kick__pur__layer h2{margin:0 0 14px;font-size:22px}#kick__pur__layer p{color:#444;line-height:1.45;font-size:14.5px}
+.opt{border:1px solid #e5e1d8;border-radius:10px;padding:14px 18px;margin:12px 0}.kick__btn{display:inline-block;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:600;background:#1d1d1f;color:#fff}
+#kick__js-pur-btn{background:#b4532a}</style></head><body>
+<header><div class="logo">Example<span>Sports</span></div><nav id="nav"></nav></header>
+<main><section class="hero"><div class="img" style="background:linear-gradient(135deg,#1b4332,#40916c 50%,#95d5b2)"></div><h1 id="h1"></h1><p id="teaser"></p></section><section class="side"></section></main>
+<script>
+const de = new URLSearchParams(location.search).get('lang') === 'de';
+const T = de ? {nav:['Fußball','Tennis','Radsport','Ergebnisse'],h1:'Last-Minute-Sieg im Derby',teaser:'Ein spätes Tor entscheidet das Spitzenspiel – die Analyse.',
+ h:'Wie möchtest du Example Sports nutzen?',p1:'Mit Werbung und Tracking: Du stimmst der Nutzung deiner Daten durch uns und unsere Partner zu Werbe- und Analysezwecken zu.',a:'Zustimmen & weiter',
+ p2:'Ohne Werbetracking: werbefrei für 2,99 € im Monat.',b:'Abo abschließen',p3:'Bereits Abonnent?',l:'Anmelden'} :
+ {nav:['Football','Tennis','Cycling','Results'],h1:'Last-minute winner in the derby',teaser:'A late goal settles the top match – the analysis.',
+ h:'How would you like to use Example Sports?',p1:'With ads and tracking: you agree that we and our partners use your data for advertising and analytics.',a:'Accept & continue',
+ p2:'Without ad tracking: ad-free for €2.99 a month.',b:'Subscribe',p3:'Already a subscriber?',l:'Log in'};
+nav.innerHTML=T.nav.map(n=>`<span>${n}</span>`).join(''); h1.textContent=T.h1; teaser.textContent=T.teaser;
+setTimeout(()=>{document.body.insertAdjacentHTML('beforeend',`<div class="fancybox-container"><div id="kick__pur__layer"><h2>${T.h}</h2>
+<div class="opt"><p>${T.p1}</p><a class="kick__btn" href="#" id="acc">${T.a}</a></div>
+<div class="opt"><p>${T.p2}</p><a class="kick__btn" id="kick__js-pur-btn" href="#">${T.b}</a></div>
+<p>${T.p3} <a href="#" id="login">${T.l}</a></p></div></div>`);
+for (const b of document.querySelectorAll('.kick__btn,#login')) b.onclick=(e)=>{e.preventDefault();window.__choice=b.id;document.querySelector('.fancybox-container').remove()};},600);
+</script></body></html>

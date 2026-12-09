@@ -1,4 +1,4 @@
-// Content-Script (alle Frames): betreibt autoconsent, zeigt Countdown und Toasts.
+// Content script (all frames): runs autoconsent, shows the countdown and toasts.
 import AutoConsent from '@duckduckgo/autoconsent';
 import { classifyButtonTextRegex } from '@duckduckgo/autoconsent/heuristics';
 import { DEFAULT_SETTINGS, getSettings, prettyCmp, MODE_LABEL } from './shared.js';
@@ -13,10 +13,10 @@ const settingsReady = getSettings().then((s) => (settings = s)).catch(() => {});
 
 // 'idle' | 'counting' | 'running' | 'handled' | 'cancelled'
 let phase = 'idle';
-let confirmed = false; // nach dem ersten Countdown laufen Folgeschritte (Zwischen-Dialoge) ohne erneuten Countdown
-let current = null; // laufender Countdown
+let confirmed = false; // after the first countdown, follow-up steps (intermediate dialogs) run without another countdown
+let current = null; // running countdown
 let cancelReason = null;
-let pendingRun = null; // abgebrochene Aktion, die per Toast doch noch ausgeführt werden kann
+let pendingRun = null; // cancelled action that can still be run from the toast
 let clickLog = [];
 let topArmed = false;
 
@@ -24,18 +24,18 @@ const send = (msg) => {
   try {
     return chrome.runtime.sendMessage(msg).catch(() => {});
   } catch {
-    return Promise.resolve(); // Extension wurde neu geladen
+    return Promise.resolve(); // the extension was reloaded
   }
 };
 
-// ---------- Welche Knöpfe hat autoconsent wirklich geklickt? ----------
-// Die isolierte Welt des Content-Scripts hat eigene Prototypen: das Patchen betrifft nur
-// Klicks aus diesem Script (autoconsent), nicht die der Seite.
+// ---------- Which buttons did autoconsent actually click? ----------
+// The content script's isolated world has its own prototypes: the patch only affects
+// clicks from this script (autoconsent), not the page's own clicks.
 const origClick = HTMLElement.prototype.click;
-let blockedPay = null; // Knopf, den eine Regel klicken wollte, der aber zu Abo/Login führt
+let blockedPay = null; // button a rule wanted to click but which leads to a subscription or login
 HTMLElement.prototype.click = function () {
   if (phase === 'running' && settings.mode === 'reject' && leadsToPayment(this)) {
-    blockedPay = blockedPay || this; // nie auf „Ablehnen & abonnieren“ o. Ä. klicken
+    blockedPay = blockedPay || this; // never click "Reject & subscribe" and the like
     return;
   }
   if (phase === 'running') {
@@ -45,7 +45,7 @@ HTMLElement.prototype.click = function () {
   return origClick.call(this);
 };
 
-// „ABLEHNEN“ ×5 statt fünfmal hintereinander
+// "REJECT" ×5 instead of five times in a row
 function formatClicks(log) {
   const parts = [];
   for (const c of log) {
@@ -71,9 +71,9 @@ const consent = new AutoConsent((msg) => {
   return send(msg);
 });
 
-// autoconsent wartet zwischen zwei Prüfungen auf eine DOM-Änderung im normalen DOM. Banner im
-// Shadow DOM (z. B. ePaaS auf bmw.de) ändern dort nichts – dann hing die Erkennung bis zu 10 s je
-// Versuch. Deshalb spätestens nach 1,5 s weiterprüfen, und etwas länger auf das Banner warten.
+// Between two checks autoconsent waits for a mutation in the light DOM. Banners in a shadow DOM
+// (e.g. ePaaS on bmw.de) change nothing there, so detection stalled for up to 10 s per attempt.
+// Hence: check again after 1.5 s at the latest, and wait a little longer for the banner.
 {
   const da = consent.domActions;
   const origWaitForMutation = da.waitForMutation.bind(da);
@@ -117,7 +117,7 @@ function observe(msg) {
       } else if (!msg.result) {
         finishFailed(msg.cmp);
       } else if (consent.foundCmp?.isIntermediate) {
-        // Zwischenschritt geschafft – der nächste Dialog wird ohne neuen Countdown beantwortet
+        // intermediate step done: the next dialog is answered without a new countdown
         phase = 'idle';
       }
       break;
@@ -128,7 +128,7 @@ function observe(msg) {
   }
 }
 
-// Die Regel wollte einen Abo-/Login-Knopf klicken (z. B. iubenda „Rifiuta e abbonati“): nicht geklickt
+// The rule wanted to click a subscription/login button (e.g. iubenda "Rifiuta e abbonati"): not clicked
 function onBlockedPay(cmpName) {
   const label = labelOf(blockedPay);
   blockedPay = null;
@@ -144,15 +144,15 @@ function onLoginPage() {
 const siteOf = (host) => host.split('.').slice(-2).join('.');
 
 async function onPopupFound() {
-  phase = 'counting'; // sofort belegen, damit parallele Meldungen nichts doppelt starten
+  phase = 'counting'; // set right away so parallel messages don't start anything twice
   await settingsReady;
   const cmp = await waitFor(() => consent.foundCmp, 3000);
   if (!settings.enabled || !cmp) {
     phase = 'idle';
     return;
   }
-  // Anmeldeseite direkt nach einer Seite derselben Website (z. B. Le Figaro leitet „Refuser“ auf
-  // connect.lefigaro.fr/login um): hier nichts beantworten, sondern Bescheid sagen
+  // A sign-in page right after a page of the same site (e.g. Le Figaro redirects "Refuser" to
+  // connect.lefigaro.fr/login): answer nothing here, tell the user instead
   let fromSite = false;
   try {
     fromSite = !!document.referrer && siteOf(new URL(document.referrer).hostname) === siteOf(location.hostname);
@@ -184,7 +184,7 @@ async function onPopupFound() {
   }
 }
 
-// Gemeinsamer Ablauf: Grenze melden, oder Countdown → Ausführen / Abbrechen
+// Shared flow: report a limit, or countdown → run / cancel
 async function startPlan(cmpName, plan) {
   phase = 'counting';
   if (plan.ask) {
@@ -232,7 +232,7 @@ async function startPlan(cmpName, plan) {
     return execute(plan);
   }
 
-  // abgebrochen
+  // cancelled
   phase = 'cancelled';
   if (cancelReason === 'disabled') return;
   const token = Math.random().toString(36).slice(2);
@@ -270,7 +270,7 @@ function interveneListeners(handle) {
     }
   };
   const onPointer = (e) => {
-    if (ui.isOurs(e.target)) return; // Klick auf den Ring → bricht über den Ring selbst ab
+    if (ui.isOurs(e.target)) return; // click on the ring → the ring cancels by itself
     cancelReason = 'click';
     handle.cancel();
     send({ type: 'ccb:cancel', reason: 'click' });
@@ -345,11 +345,11 @@ function finishFailed(cmpName, reason) {
   });
 }
 
-// ---------- Plan: was wird getan, worauf zeigt der Ring? ----------
+// ---------- Plan: what will be done, and where does the ring point? ----------
 function makePlan(cmp, mode) {
   const verb = mode === 'accept' ? i18n('accept') : i18n('reject');
 
-  // Unbekannte Banner, per Texterkennung gefunden: nur handeln, wenn es einen eindeutigen Knopf gibt
+  // Unknown banners found by text detection: only act if there is one unambiguous button
   if (cmp.name.startsWith('HEURISTIC')) {
     const buttons = cmp.popups?.[0]?.buttons || [];
     const want = mode === 'accept' ? 'accept' : 'reject';
@@ -361,7 +361,7 @@ function makePlan(cmp, mode) {
       };
     }
     if (!btn && mode === 'reject') {
-      const wall = findPayWall(); // nur Zustimmen oder Abo – als ausdrückliche Wahl anbieten
+      const wall = findPayWall(); // only accept or subscribe: offer it as an explicit choice
       if (wall) return { ask: () => askAcceptOnly(PAYWALL, wall.accept, 'paywall') };
     }
     if (!btn) {
@@ -380,8 +380,8 @@ function makePlan(cmp, mode) {
     };
   }
 
-  // Sourcepoint-Einstellungsdialog mit „Zustimmen/Ablehnen“ je Zweck (typisch bei „Pay or Okay“, z. B. stern.de).
-  // Der Dialog baut sich verzögert auf, deshalb entscheidet run() erst beim Ausführen.
+  // Sourcepoint settings dialog with accept/reject per purpose (typical for pay-or-okay, e.g. stern.de).
+  // The dialog builds up with a delay, so run() decides only when it runs.
   if (cmp.name === 'Sourcepoint-frame' && mode === 'reject' && location.pathname.endsWith('/privacy-manager/index.html')) {
     const save = firstVisible('.sp_choice_type_SAVE_AND_EXIT');
     return {
@@ -389,7 +389,7 @@ function makePlan(cmp, mode) {
       title: i18n('planRejectThenSave', [save ? labelOf(save) : i18n('save')]),
       run: async () => {
         if (await waitFor(() => document.querySelector('.pur-buttons-container'), 3000)) return spPurReject(SP_PAYWALL);
-        // Manche Einstellungsdialoge (z. B. faz.net) bieten nur „Einverstanden“ – kein Ablehnen, kein Speichern.
+        // Some settings dialogs (e.g. faz.net) only offer "Einverstanden": no reject, no save.
         const canReject = firstVisible('.sp_choice_type_SAVE_AND_EXIT, .sp_choice_type_REJECT_ALL');
         const acceptAll = firstVisible('.sp_choice_type_ACCEPT_ALL');
         if (!canReject && acceptAll) return askAcceptOnly(SP_PAYWALL, acceptAll);
@@ -398,18 +398,18 @@ function makePlan(cmp, mode) {
     };
   }
 
-  // Sourcepoint-Banner, das nur „Zustimmen“ anbietet – ohne Ablehnen und ohne Einstellungen
-  // (z. B. golem.de: Ablehnen nur über ein Abo außerhalb des Banners). autoconsent würde ewig suchen.
+  // Sourcepoint banner that only offers "accept", with no reject and no settings
+  // (e.g. golem.de: rejecting only via a subscription outside the banner). autoconsent would search forever.
   if (cmp.name === 'Sourcepoint-frame' && mode === 'reject' && !location.pathname.endsWith('/privacy-manager/index.html')) {
     const accept = firstVisible('.sp_choice_type_11');
     const other = firstVisible('.sp_choice_type_12, .sp_choice_type_13, [data-choice]:not([class*="sp_choice_type_"])');
     if (accept && !other) return { ask: () => askAcceptOnly(SP_PAYWALL, accept, 'banner') };
   }
 
-  // Regel kann das Banner nur ausblenden
+  // The rule can only hide the banner
   if (cmp.isCosmetic) {
     if (mode === 'accept') {
-      // z. B. BBC „Yes, I agree“: gibt es genau einen Zustimmen-Knopf, den klicken
+      // e.g. BBC "Yes, I agree": if there is exactly one accept button, click it
       const t = predictTarget(cmp, 'accept');
       if (t && t.kind === 'accept' && !leadsToPayment(t.el)) {
         return { target: t.el, title: i18n('actionLabel', [verb, labelOf(t.el)]), run: () => heuristicClick(t.el) };
@@ -424,7 +424,7 @@ function makePlan(cmp, mode) {
     };
   }
 
-  // Bekanntes Banner mit Regel
+  // Known banner with a rule
   const t = targetFromRule(cmp, mode) || predictTarget(cmp, mode);
   if (t && mode === 'reject' && leadsToPayment(t.el)) {
     const wall = findPayWall();
@@ -444,17 +444,17 @@ function makePlan(cmp, mode) {
   };
 }
 
-// Knöpfe wie „Ablehnen & abonnieren“ oder „Mit Contentpass einloggen“ klicken wir nie
-// de/en/fr/it/es/pl: Abo, bezahlen, anmelden („płacić“ fehlt bewusst: „Nie chcę płacić“ heißt „will nicht zahlen“)
+// We never click buttons like "Reject & subscribe" or "Log in with Contentpass"
+// de/en/fr/it/es/pl: subscribe, pay, sign in ("płacić" is left out on purpose: "Nie chcę płacić" means "I don't want to pay")
 const PAYMENT_RE =
   /abonn|abbona|\babo\b|subscri|purchase|\bbuy\b|acheter|comprar|acquist|suscri|subskryp|abonament|contentpass|kaufen|bezahl|\bpay\b|\bpur\b|zapłac|płacę|einlogg|anmelden|login|log in|sign in|se connecter|connexion|inicia sesión|iniciar sesión|\baccedi\b|zaloguj/i;
 function leadsToPayment(el) {
   return PAYMENT_RE.test(labelOf(el));
 }
 
-// ---------- Contentpass („Pay or Okay“, z. B. mtb-news.de, heise.de) ----------
-// Ablehnen ist dort ohne Abo nicht möglich: „Alle ablehnen“ in den Einstellungen wird abgewiesen
-// und das Banner kommt wieder. Also: im Modus „Alle akzeptieren“ einwilligen, sonst dich fragen.
+// ---------- Contentpass (pay-or-okay, e.g. mtb-news.de, heise.de) ----------
+// Rejecting is impossible there without a subscription: "Reject all" in the settings is refused
+// and the banner comes back. So: consent in "Accept all" mode, otherwise ask the user.
 const CONTENTPASS = 'contentpass';
 
 async function watchContentpass() {
@@ -493,7 +493,7 @@ async function watchContentpass() {
     });
   }
 
-  // „Nur Essenzielle“: nicht möglich ohne Abo → dir überlassen, mit Einwilligen als ausdrücklicher Option
+  // "Essential only": impossible without a subscription → leave it to the user, with consent as an explicit option
   phase = 'cancelled';
   const token = Math.random().toString(36).slice(2);
   pendingRun = { token, plan: { run: () => clickAndConfirm(accept, CONTENTPASS, { title: i18n('consentedAdsTracking') }) } };
@@ -510,10 +510,10 @@ async function watchContentpass() {
   });
 }
 
-// ---------- Eigene „Pay or Okay“-Wände (z. B. kicker.de) ----------
-// Manche Seiten zeigen statt des CMP-Banners eine eigene Wand: „Zustimmen & weiter“ oder Abo kaufen.
-// autoconsent erkennt das CMP dahinter (z. B. Usercentrics), dessen Banner aber nie sichtbar wird.
-// Wir suchen deshalb, solange nichts passiert ist, nach einem Overlay mit genau diesem Muster.
+// ---------- Custom pay-or-okay walls (e.g. kicker.de) ----------
+// Some sites show their own wall instead of the CMP banner: "Accept & continue" or buy a subscription.
+// autoconsent detects the CMP behind it (e.g. Usercentrics), but its banner never becomes visible.
+// So while nothing has happened yet, we look for an overlay with exactly this pattern.
 const PAYWALL = 'Pay or Okay';
 
 function overlayOf(el) {
@@ -529,8 +529,8 @@ function overlayOf(el) {
   return null;
 }
 
-// Banner, dessen CMP autoconsent zwar erkennt, aber nie als „offen“ meldet (z. B. Didomi in eigener
-// Oberfläche auf leboncoin.fr): genau ein passender Knopf in einem Overlay mit Cookie-Text
+// A banner whose CMP autoconsent detects but never reports as open (e.g. Didomi with a custom
+// UI on leboncoin.fr): exactly one matching button in an overlay with cookie text
 const CONSENT_TEXT = /cookie|traceur|tracker|tracking|consent|consenso|einwillig|zgod|partenaires|partners|partner/i;
 function findConsentButton(want) {
   const hits = collectButtons([document.documentElement]).filter((b) => {
@@ -549,7 +549,7 @@ function findPayWall() {
     const box = overlayOf(b.el);
     if (!box) continue;
     const inBox = buttons.filter((c) => box.contains(c.el));
-    if (inBox.some((c) => c.kind === 'reject' && !leadsToPayment(c.el))) return null; // echtes Ablehnen vorhanden → nicht unser Fall
+    if (inBox.some((c) => c.kind === 'reject' && !leadsToPayment(c.el))) return null; // a real reject exists → not our case
     if (!inBox.some((c) => leadsToPayment(c.el))) continue;
     if (!/werbung|tracking|cookie|daten|dati\b|datos|donn[ée]es|dane|advert|pubblicit|publicid|reklam|personali[sz]|consen|zustimm|zgod/i.test(box.innerText || '')) continue;
     return { box, accept: b.el };
@@ -561,13 +561,13 @@ async function watchPayWall() {
   if (!isTop) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await settingsReady;
-  // autoconsent zuerst die Chance geben; danach bis ~20 s nach dem Laden weiter schauen
+  // give autoconsent the first chance; after that keep looking until ~20 s after load
   for (let i = 0; i < 16; i++) {
     await sleep(i === 0 ? 4000 : 1000);
     if (phase !== 'idle') return;
     let cfgEnabled = false;
     try {
-      cfgEnabled = !!consent.config?.enabled; // false auf pausierten Seiten
+      cfgEnabled = !!consent.config?.enabled; // false on paused sites
     } catch {}
     if (!settings.enabled || !cfgEnabled) continue;
     const hit = findPayWall();
@@ -594,9 +594,9 @@ async function watchPayWall() {
   }
 }
 
-// ---------- Sourcepoint „Pay or Okay“ ----------
-// autoconsent lässt Sourcepoint-Banner mit Abo-Option bewusst aus. Gibt es dort „Einstellungen“,
-// lehnen wir über den Einstellungsdialog alle optionalen Zwecke ab. Sonst: Nutzer entscheidet.
+// ---------- Sourcepoint pay-or-okay ----------
+// autoconsent deliberately skips Sourcepoint banners with a subscription option. If there are
+// settings, we reject all optional purposes in the settings dialog. Otherwise the user decides.
 const SP_PAYWALL = 'Sourcepoint (Pay or Okay)';
 const ESSENTIAL_NEEDS_SUB = () => i18n('fullRejectNeedsASubscription');
 
@@ -608,7 +608,7 @@ async function watchSourcepointMessage() {
   if (isTop || location.pathname !== '/index.html' || !new URLSearchParams(location.search).has('message_id')) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   const ready = await waitFor(() => firstVisible('.sp_choice_type_11,.sp_choice_type_12,.sp_choice_type_13'), 15000);
-  if (!ready || !document.querySelector('.sp_choice_type_9')) return; // normales Banner → autoconsent
+  if (!ready || !document.querySelector('.sp_choice_type_9')) return; // normal banner → autoconsent
   await settingsReady;
   const cfg = await waitFor(() => {
     try {
@@ -627,7 +627,7 @@ async function watchSourcepointMessage() {
   const prior = await askConfirmed();
   let plan;
   if (prior.attempts > 0) {
-    // Banner ist nach unserem Durchlauf wieder da → nicht im Kreis klicken
+    // the banner is back after our run → don't click in circles
     plan = {
       blocked: true,
       reason: i18n('bannerCameBackAfterSave'),
@@ -646,7 +646,7 @@ async function watchSourcepointMessage() {
       run: () => {
         send({ type: 'ccb:flowStart', cmp: SP_PAYWALL, mode, timeoutMs: 15000, clicks: [label] });
         manage.click();
-        phase = 'handled'; // weiter geht es im Einstellungs-iframe
+        phase = 'handled'; // continues in the settings iframe
       },
     };
   } else {
@@ -655,10 +655,10 @@ async function watchSourcepointMessage() {
   return startPlan(SP_PAYWALL, plan);
 }
 
-// Klicken und Erfolg verzögert melden: Sourcepoint entfernt das iframe nach dem Klick (dann stirbt
-// dieses Script). Bleibt der Knopf sichtbar, hat der Klick nicht gewirkt → Erfolg zurückziehen.
+// Click and report success with a delay: Sourcepoint removes the iframe after the click (which kills
+// this script). If the button stays visible, the click had no effect → withdraw the success.
 async function clickAndConfirm(el, cmpName, opts = {}) {
-  el.click(); // noch im selben Task melden – das iframe verschwindet erst danach
+  el.click(); // report within the same task; the iframe only disappears afterwards
   finishDone(cmpName, false, { ...opts, deferMs: 2500 });
   await sleep(1800);
   if (el.isConnected && isVisible(el)) {
@@ -671,9 +671,9 @@ function clickAndFinish(el) {
   return clickAndConfirm(el, SP_PAYWALL);
 }
 
-// Einstellungsdialog mit „Zustimmen/Ablehnen“ je Zweck. Zwecke, die die Seite als
-// „erforderlich für kostenfreie Nutzung“ markiert, stimmen wir NICHT eigenmächtig zu:
-// ohne allowRequired fragen wir dich, mit allowRequired (dein Klick im Toast) nur diese.
+// Settings dialog with accept/reject per purpose. We do NOT consent on our own to purposes the
+// site marks as "required for free use": without allowRequired we ask the user; with
+// allowRequired (the user's click in the toast) we consent to those only.
 async function spPurReject(cmpName, { allowRequired = false } = {}) {
   const containers = [...document.querySelectorAll('.pur-buttons-container')];
   const all = containers.flatMap((r) => [...r.querySelectorAll('button')]);
@@ -730,8 +730,8 @@ async function spPurReject(cmpName, { allowRequired = false } = {}) {
   if (!save) return finishFailed(cmpName, i18n('noSaveButtonFound'));
   const isLocked = () => save.disabled || save.getAttribute('aria-disabled') === 'true' || getComputedStyle(save).pointerEvents === 'none';
 
-  // Manche Seiten (z. B. zeit.de) markieren Pflicht-Zwecke nicht, sperren aber „Speichern“, bis man
-  // den Zwecken zustimmt, die sich nur zustimmen und nicht ablehnen lassen.
+  // Some sites (e.g. zeit.de) don't mark required purposes but keep "Save" disabled until you
+  // accept the purposes that can only be accepted, not rejected.
   let implied = [];
   if (isLocked()) {
     implied = rows.filter((r) => !r.required && r.yes && !r.no && !isActive(r.yes));
@@ -757,7 +757,7 @@ async function spPurReject(cmpName, { allowRequired = false } = {}) {
   });
 }
 
-// Einstellungsdialog ohne Ablehnen/Speichern: nichts raten, nur „Einverstanden“ als deinen Klick anbieten
+// Settings dialog without reject/save: don't guess, only offer "Einverstanden" as the user's click
 function askAcceptOnly(cmpName, accept, where = 'settings') {
   phase = 'cancelled';
   const token = Math.random().toString(36).slice(2);
@@ -792,7 +792,7 @@ function askAcceptOnly(cmpName, accept, where = 'settings') {
   });
 }
 
-// lockedSave gesetzt = Zwecke nicht markiert, sondern daraus geschlossen, dass Speichern gesperrt ist
+// lockedSave set = purposes are not marked but inferred from the disabled save button
 function askForRequired(cmpName, names, lockedSave) {
   phase = 'cancelled';
   const token = Math.random().toString(36).slice(2);
@@ -815,22 +815,22 @@ function askForRequired(cmpName, names, lockedSave) {
 
 async function heuristicClick(el) {
   const cmpName = consent.foundCmp?.name || 'HEURISTIC';
-  // Führt der Klick auf eine eigene Einstellungsseite (z. B. kleinanzeigen.de/gdpr), dort weitermachen
+  // If the click leads to a separate settings page (e.g. kleinanzeigen.de/gdpr), continue there
   if (settings.mode === 'reject') rememberContinuation(cmpName, labelOf(el));
   el.click();
   await sleep(1200);
   forgetContinuation();
-  // „Ablehnen“ öffnet eine zweite Ebene „zahlen oder doch zustimmen“ (z. B. wp.pl)
+  // "Reject" opens a second layer "pay or accept after all" (e.g. wp.pl)
   const wall = settings.mode === 'reject' && findPayWall();
   if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
   if (!el.isConnected || !isVisible(el)) finishDone(cmpName, false);
   else finishFailed(cmpName);
 }
 
-// ---------- Weiter nach Seitenwechsel ----------
-// Manche Banner haben statt „Ablehnen“ einen Knopf wie „ablehnen, ändern oder widerrufen“, der auf eine
-// eigene Einstellungsseite führt. Dort steht dann „Alle ablehnen und fortfahren“. Der Countdown ist
-// schon gelaufen, also klicken wir dort ohne neuen Countdown – aber nur einen eindeutigen Ablehnen-Knopf.
+// ---------- Continue after navigation ----------
+// Some banners have, instead of "Reject", a button like "reject, change or withdraw" that leads to a
+// separate settings page, which then says "Reject all and continue". The countdown has already run,
+// so we click there without a new countdown, but only an unambiguous reject button.
 const CONT_KEY = 'cookie-autopilot:continue';
 
 function rememberContinuation(cmpName, label) {
@@ -861,7 +861,7 @@ async function watchContinuation() {
     if (phase !== 'idle') return 'busy';
     const rejects = collectButtons([document.documentElement]).filter((c) => c.kind === 'reject' && !leadsToPayment(c.el));
     if (!rejects.length) return null;
-    // „Alle ablehnen …“ vor anderen Ablehnen-Knöpfen; mehrere verschiedene ohne „alle“ → nicht raten
+    // "Reject all …" before other reject buttons; several different ones without "all" → don't guess
     const all = rejects.filter((c) => /\balle|\ball\b/i.test(labelOf(c.el)));
     const texts = new Set((all.length ? all : rejects).map((c) => labelOf(c.el).toLowerCase()));
     return texts.size === 1 ? (all.length ? all : rejects)[0].el : 'ambiguous';
@@ -877,14 +877,14 @@ async function watchContinuation() {
       actions: [{ id: 'pause', label: i18n('pauseHere'), secondary: true }],
     });
   }
-  // Die Seite muss ihre Knöpfe erst verdrahten (Hydration), sonst verpufft der Klick
+  // The page must wire up its buttons first (hydration), otherwise the click does nothing
   if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
   await sleep(800);
   if (phase !== 'idle' || !pick.isConnected) return;
   phase = 'running';
   clickLog = [cont.label];
   pick.click();
-  finishDone(cont.cmpName, false, { deferMs: 3000 }); // die Seite lädt meist sofort neu
+  finishDone(cont.cmpName, false, { deferMs: 3000 }); // the page usually reloads right away
   await sleep(1500);
   if (pick.isConnected && isVisible(pick)) {
     send({ type: 'ccb:cancelDeferred' });
@@ -892,9 +892,9 @@ async function watchContinuation() {
   }
 }
 
-// Sagt nur dann einen Knopf voraus, wenn er eindeutig passt – sonst Pille statt Ring
-// Welchen Knopf klickt die Regel als Erstes? Folgt den Schritten der Regel (inkl. „if“), so wie
-// autoconsent sie gleich ausführt. Findet auch Knöpfe im Shadow DOM (Selektor-Ketten).
+// Predicts a button only if it is unambiguous; otherwise a pill instead of the ring.
+// Which button will the rule click first? Follows the rule's steps (including "if") the way
+// autoconsent is about to run them. Also finds buttons in shadow DOM (selector chains).
 function targetFromRule(cmp, mode) {
   const steps = cmp.rule?.[mode === 'accept' ? 'optIn' : 'optOut'];
   if (!Array.isArray(steps)) return null;
@@ -910,7 +910,7 @@ function targetFromRule(cmp, mode) {
     for (const step of list || []) {
       if (step.if) {
         const cond = step.if.exists ? find(step.if.exists).length > 0 : step.if.visible ? find(step.if.visible).some(isVisible) : null;
-        if (cond === null) return false; // Bedingung, die wir nicht vorhersagen können
+        if (cond === null) return false; // a condition we cannot predict
         if (walk(cond ? step.then : step.else) === false) return false;
         continue;
       }
@@ -948,7 +948,7 @@ function choose(cands, order) {
 
 const CLICKABLE = 'button, a, [role="button"], input[type="button"], input[type="submit"]';
 
-// chrome.dom.openOrClosedShadowRoot wirft bei SVG- und anderen Nicht-HTML-Elementen
+// chrome.dom.openOrClosedShadowRoot throws on SVG and other non-HTML elements
 function shadowOf(el) {
   if (el.shadowRoot) return el.shadowRoot;
   if (!(el instanceof HTMLElement)) return null;
@@ -959,7 +959,7 @@ function shadowOf(el) {
   }
 }
 
-// autoconsents Texterkennung kennt viele it/es/pl-Knöpfe nicht („Accetta e continua“, „Acepto“, „Rifiuta“)
+// autoconsent's text detection misses many it/es/pl buttons ("Accetta e continua", "Acepto", "Rifiuta")
 const ACCEPT_EXTRA = /\b(accett\w*|acept\w*|akceptuj\w*|accepter|j'accepte|aceito|accepteren|akkoord|zgadzam)\b/i;
 const REJECT_EXTRA = /\b(rifiut\w*|rechaz\w*|odrzuc\w*|refuser|rejeitar|weiger\w*|ablehnen)\b/i;
 function kindOf(text) {
@@ -1002,7 +1002,7 @@ function inOverlay(el) {
       const pos = getComputedStyle(n).position;
       if (pos === 'fixed' || pos === 'sticky') return true;
     }
-    n = n.parentNode || n.host; // durch Shadow-Roots nach oben
+    n = n.parentNode || n.host; // walk up through shadow roots
   }
   return false;
 }
@@ -1020,7 +1020,7 @@ watchContentpass().catch((e) => console.warn('[Cookie Autopilot]', e));
 watchPayWall().catch((e) => console.warn('[Cookie Autopilot]', e));
 watchContinuation().catch((e) => console.warn('[Cookie Autopilot]', e));
 
-// ---------- UI-Nachrichten ----------
+// ---------- UI messages ----------
 function onUiMessage(msg) {
   switch (msg.type) {
     case 'ccb:showToast':
@@ -1049,7 +1049,7 @@ function onUiMessage(msg) {
   }
 }
 
-// Countdown läuft in einem iframe: Esc/Klick im Hauptframe bricht trotzdem ab
+// Countdown runs in an iframe: Esc or a click in the top frame still cancels
 const topKey = (e) => {
   if (e.key === 'Escape') {
     e.preventDefault();
@@ -1075,7 +1075,7 @@ function disarmTop() {
 
 // ---------- Toasts & Status ----------
 function toast(t) {
-  if (t.quiet && !settings.toasts) return; // Erfolgsmeldungen lassen sich abschalten, Warnungen nicht
+  if (t.quiet && !settings.toasts) return; // success notes can be turned off, warnings cannot
   if (isTop) showToastHere(t);
   else send({ type: 'ccb:toast', toast: t });
 }
@@ -1090,7 +1090,7 @@ function status(state, cmp, detail) {
   send({ type: 'ccb:status', status: { state, cmp, detail, mode: settings.mode } });
 }
 
-// ---------- Helfer ----------
+// ---------- Helpers ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pollFor(fn, timeout, interval) {
   const end = Date.now() + timeout;

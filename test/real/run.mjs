@@ -1,5 +1,6 @@
-// Testlauf auf echten Seiten: lädt dist/ in Chromium (Playwright), je Seite und Modus ein frisches Profil.
-// Aufruf: node run.mjs [modus=reject,accept] [domain ... | @liste ...]   (Listen: lists.mjs, Standard @de)
+// Test run on real sites: loads dist/ into Chromium (Playwright), with a fresh profile per site and mode.
+// Usage: node run.mjs [modes=reject,accept] [domain ... | @list ...]   (lists: lists.mjs, default @de)
+// Env: PARALLEL (default 4), COUNTDOWN in ms (default 0), REPEAT, CHROME, URL_TEMPLATE, EXTRA_ARGS ('|'-separated)
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,12 +14,12 @@ const out = join(here, 'out');
 mkdirSync(out, { recursive: true });
 
 const args = process.argv.slice(2);
-// Listen in lists.mjs; @name nimmt eine ganze Liste, z. B. node run.mjs accept,reject @eu @us
+// Lists live in lists.mjs; @name takes a whole list, e.g. node run.mjs accept,reject @eu @us
 const modes = (args[0] && /^(accept|reject)(,(accept|reject))*$/.test(args[0]) ? args.shift() : 'reject,accept').split(',');
 const domains = (args.length ? args : ['@de']).flatMap((a) => {
   if (!a.startsWith('@')) return [a];
   const list = LISTS[a.slice(1)];
-  if (!list) throw new Error(`Unbekannte Liste ${a} (vorhanden: ${Object.keys(LISTS).map((k) => '@' + k).join(', ')})`);
+  if (!list) throw new Error(`Unknown list ${a} (available: ${Object.keys(LISTS).map((k) => '@' + k).join(', ')})`);
   return list;
 });
 const TERMINAL = new Set(['done', 'hidden', 'failed', 'needsUser', 'cancelled']);
@@ -75,7 +76,7 @@ async function runOne(domain, mode, tag = '') {
   try {
     let [sw] = ctx.serviceWorkers();
     if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 10000 });
-    const countdownMs = Number(process.env.COUNTDOWN ?? 0); // Standard 0 = ohne Countdown, schneller
+    const countdownMs = Number(process.env.COUNTDOWN ?? 0); // default 0 = no countdown, faster
     await sw.evaluate(
       async ([mode, countdownMs]) => chrome.storage.sync.set({ settings: { enabled: true, mode, countdownMs, toasts: true, pausedSites: [], debug: true } }),
       [mode, countdownMs],
@@ -93,11 +94,11 @@ async function runOne(domain, mode, tag = '') {
     r.finalUrl = page.url();
     r.title = await page.title().catch(() => '');
     const st = await waitStatus(sw, 25000);
-    await sleep(3500); // verzögerte Erfolgsmeldung (Sourcepoint) abwarten
+    await sleep(3500); // wait for a deferred success report (Sourcepoint)
     r.status = (await tabStatus(sw).catch(() => null)) || st;
     r.tcf = await tcf(page);
     await page.screenshot({ path: join(out, `${domain}-${mode}${tag}.png`) }).catch(() => {});
-    // Kommt das Banner nach dem Neuladen wieder? (= Antwort nicht gespeichert)
+    // Does the banner come back after a reload? (= the answer was not saved)
     if (r.status?.state === 'done') {
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
       await sleep(6000);
@@ -114,7 +115,7 @@ async function runOne(domain, mode, tag = '') {
 }
 
 const repeat = Number(process.env.REPEAT || 1);
-// Mehrere Browser gleichzeitig (PARALLEL, Standard 4); jede Seite bekommt weiter ein eigenes Profil
+// Several browsers at once (PARALLEL, default 4); every site still gets its own profile
 const PARALLEL = Math.max(1, Number(process.env.PARALLEL || 4));
 const jobs = [];
 for (const d of domains) for (let i = 0; i < repeat; i++) for (const m of modes) jobs.push({ d, m, i });
@@ -128,10 +129,10 @@ async function worker() {
     r.run = i + 1;
     results[k] = r;
     const s = r.status;
-    console.log(`${d} [${m}] ${s ? `${s.state} · ${s.cmp || ''} · ${s.detail || ''}` : r.error || r.loadError || 'kein Banner erkannt'}${r.afterReload ? ` · nach Neuladen: ${r.afterReload.state}` : ''}`);
+    console.log(`${d} [${m}] ${s ? `${s.state} · ${s.cmp || ''} · ${s.detail || ''}` : r.error || r.loadError || 'no banner detected'}${r.afterReload ? ` · after reload: ${r.afterReload.state}` : ''}`);
     writeFileSync(join(out, 'results.json'), JSON.stringify(results.filter(Boolean), null, 2));
   }
 }
 const started = Date.now();
 await Promise.all(Array.from({ length: Math.min(PARALLEL, jobs.length) }, worker));
-console.log(`Fertig in ${Math.round((Date.now() - started) / 1000)} s: ${join(out, 'results.json')}`);
+console.log(`Done in ${Math.round((Date.now() - started) / 1000)} s: ${join(out, 'results.json')}`);

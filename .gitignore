@@ -5,3 +5,5 @@ test/real/node_modules/
 *.orig
 .DS_Store
 *.log
+release/
+store/make-images/raw/

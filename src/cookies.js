@@ -1,10 +1,10 @@
 import { i18n } from './i18n.js';
-// Cookie-Bericht: welche Cookies liegen für diese Seite und ihre Drittanbieter im Browser,
-// was ist seit deiner Antwort neu, und was sagt das Einwilligungs-Signal (TCF) der Seite?
+// Cookie report: which cookies the browser holds for this site and its third parties,
+// what is new since your answer, and what the site's consent signal (TCF) says.
 import { getDomain } from 'tldts';
 import { classifyCookie } from './cookie-db.js';
 
-// ----- Welche Domains hat der Tab geladen? (nicht blockierender webRequest) -----
+// ----- Which domains did the tab load? (non-blocking webRequest) -----
 const hostsByTab = new Map();
 const flushTimers = new Map();
 
@@ -62,7 +62,7 @@ async function collectCookies(tabId, topUrl) {
   return { topSite, cookies: [...all.values()] };
 }
 
-// Vor dem ersten Klick einen Schnappschuss merken, um „neu nach deiner Antwort“ zeigen zu können
+// Keep a snapshot from before the first click so the report can show "new since your answer"
 export async function snapshotBefore(tabId, topUrl) {
   const key = `before-${tabId}`;
   if ((await chrome.storage.session.get(key))[key]) return;
@@ -72,7 +72,7 @@ export async function snapshotBefore(tabId, topUrl) {
   });
 }
 
-// TCF-Signal im Hauptframe lesen (falls die Seite TCF nutzt)
+// Read the TCF signal in the top frame (if the site uses TCF)
 async function readTcf(tabId) {
   try {
     const [res] = await chrome.scripting.executeScript({
