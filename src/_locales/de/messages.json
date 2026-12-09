@@ -1,4 +1,563 @@
 {
-  "extDescription": { "message": "Beantwortet Cookie-Banner nach deiner Vorliebe – mit Countdown zum Eingreifen und kurzem Hinweis, was passiert ist." },
-  "toggleCommand": { "message": "Cookie Autopilot ein-/ausschalten" }
+  "extDescription": {
+    "message": "Beantwortet Cookie-Banner nach deiner Vorliebe – mit Countdown zum Eingreifen und kurzem Hinweis, was passiert ist."
+  },
+  "toggleCommand": {
+    "message": "Cookie Autopilot ein-/ausschalten"
+  },
+  "quoted": {
+    "message": "„$1“"
+  },
+  "actionLabel": {
+    "message": "$1: „$2“"
+  },
+  "actionViaLabel": {
+    "message": "$1 über „$2“"
+  },
+  "save": {
+    "message": "Speichern"
+  },
+  "expiresInMinutes": {
+    "message": "in $1 Min."
+  },
+  "expiresInHours": {
+    "message": "in $1 Std."
+  },
+  "expiresInDays": {
+    "message": "in $1 Tagen"
+  },
+  "expiresInMonths": {
+    "message": "in $1 Monaten"
+  },
+  "expiresInYears": {
+    "message": "in $1 Jahren"
+  },
+  "popupToggleTitle": {
+    "message": "Alles ein/aus (Alt+Shift+K)"
+  },
+  "popupOffNote": {
+    "message": "Ausgeschaltet – Banner bleiben unberührt."
+  },
+  "popupModeHeading": {
+    "message": "Meine Wahl bei Cookie-Bannern"
+  },
+  "popupModeRejectHint": {
+    "message": "lehnt alles Optionale ab"
+  },
+  "popupModeAcceptHint": {
+    "message": "stimmt allem zu"
+  },
+  "popupCountdownHeading": {
+    "message": "Countdown vor dem Klick"
+  },
+  "popupCountdownHint": {
+    "message": "Esc, ein Klick auf den Kreis oder irgendwo auf die Seite bricht ab."
+  },
+  "popupShowToasts": {
+    "message": "Hinweis nach erfolgreicher Antwort zeigen"
+  },
+  "popupThisSite": {
+    "message": "Diese Seite:"
+  },
+  "popupNothingYet": {
+    "message": "Noch nichts passiert."
+  },
+  "popupActiveOnSite": {
+    "message": "Auf dieser Seite aktiv"
+  },
+  "popupAppliesNextLoad": {
+    "message": "Gilt ab dem nächsten Laden."
+  },
+  "popupReloadNow": {
+    "message": "Jetzt neu laden"
+  },
+  "popupCountingCookies": {
+    "message": "Cookies werden gezählt …"
+  },
+  "popupPausedSites": {
+    "message": "Pausierte Seiten"
+  },
+  "popupShortcutHint": {
+    "message": "Alt+Shift+K schaltet ein/aus"
+  },
+  "reportHeading": {
+    "message": "Cookie-Bericht für"
+  },
+  "reportRefresh": {
+    "message": "Neu prüfen"
+  },
+  "reportTcfHeading": {
+    "message": "Was die Seite als Einwilligung gespeichert hat"
+  },
+  "reportTcfIntro": {
+    "message": "Laut dem standardisierten Einwilligungs-Signal (IAB TCF), das die Seite an Werbepartner weitergibt."
+  },
+  "reportNoTcfHeading": {
+    "message": "Einwilligungs-Signal"
+  },
+  "reportNoTcfText": {
+    "message": "Diese Seite stellt kein TCF-Signal bereit. Was gespeichert ist, siehst du nur an den Cookies unten."
+  },
+  "reportCookiesHeading": {
+    "message": "Gespeicherte Cookies"
+  },
+  "reportOnlyChanged": {
+    "message": "nur neue/geänderte seit deiner Antwort"
+  },
+  "reportOnlyThirdParty": {
+    "message": "nur Drittanbieter"
+  },
+  "reportColName": {
+    "message": "Name"
+  },
+  "reportColDomain": {
+    "message": "Domain"
+  },
+  "reportColKnownAs": {
+    "message": "Bekannt als"
+  },
+  "reportColExpires": {
+    "message": "Läuft ab"
+  },
+  "reportColSize": {
+    "message": "Größe"
+  },
+  "reportColProperties": {
+    "message": "Eigenschaften"
+  },
+  "reportFootnote": {
+    "message": "Erfasst werden Cookies der Seite und aller Domains, die sie in diesem Tab geladen hat. Drittanbieter-Cookies können auch von anderen Seiten stammen – deshalb die Markierung „neu“/„geändert“ seit deiner Antwort. „Bekannt als“ beruht nur auf dem Cookie-Namen (und ggf. der Domain), nicht auf einer Analyse des Inhalts. Local Storage und ähnliche Speicher sind nicht enthalten."
+  },
+  "badgeOff": {
+    "message": "AUS"
+  },
+  "cookieAutopilotOn": {
+    "message": "Cookie Autopilot (an)"
+  },
+  "cookieAutopilotOff": {
+    "message": "Cookie Autopilot (aus)"
+  },
+  "notFullyAnsweredPleaseChoose": {
+    "message": "Nicht fertig beantwortet – bitte selbst wählen"
+  },
+  "afterTheExpectedDialogDid": {
+    "message": "Nach „$1“ kam nicht der erwartete Dialog."
+  },
+  "pauseHere": {
+    "message": "Hier pausieren"
+  },
+  "pausedFor": {
+    "message": "Pausiert für $1"
+  },
+  "fromTheNextPageLoad": {
+    "message": "Ab dem nächsten Laden."
+  },
+  "cookieAutopilotIsOn": {
+    "message": "Cookie Autopilot ist an"
+  },
+  "cookieAutopilotIsOff": {
+    "message": "Cookie Autopilot ist aus"
+  },
+  "altShiftKTurnsIt": {
+    "message": "Alt+Shift+K schaltet wieder ein."
+  },
+  "leadsToPaymentNotClicked": {
+    "message": "„$1“ führt zu Abo oder Login – nicht geklickt."
+  },
+  "signInPageNothingClicked": {
+    "message": "Anmeldeseite – nichts geklickt"
+  },
+  "theSiteWantsYouTo": {
+    "message": "Die Seite will eine Anmeldung"
+  },
+  "rejectingProbablyNeedsAnAccount": {
+    "message": "Vermutlich geht Ablehnen hier nur mit Konto. Geh zurück und wähle selbst."
+  },
+  "internalErrorWhileAnalysingThe": {
+    "message": "Interner Fehler beim Analysieren des Banners."
+  },
+  "internalError": {
+    "message": "Interner Fehler."
+  },
+  "yourCall": {
+    "message": "Bitte selbst entscheiden"
+  },
+  "accept": {
+    "message": "Akzeptieren"
+  },
+  "reject": {
+    "message": "Ablehnen"
+  },
+  "cancelledBannerStaysOpen": {
+    "message": "Abgebrochen – Banner bleibt offen"
+  },
+  "acceptAnyway": {
+    "message": "Doch akzeptieren"
+  },
+  "rejectAnyway": {
+    "message": "Doch ablehnen"
+  },
+  "clicked": {
+    "message": "Geklickt"
+  },
+  "answeredThroughTheBannerS": {
+    "message": "Über die Schnittstelle des Banners beantwortet (ohne sichtbaren Klick)."
+  },
+  "hiddenNotAnswered": {
+    "message": "Ausgeblendet, nicht beantwortet"
+  },
+  "cookies": {
+    "message": "Cookies"
+  },
+  "accepted": {
+    "message": "Akzeptiert"
+  },
+  "rejected": {
+    "message": "Abgelehnt"
+  },
+  "clickedSoFar": {
+    "message": "Bisher geklickt"
+  },
+  "notAnsweredPleaseChooseYourself": {
+    "message": "Nicht beantwortet – bitte selbst wählen"
+  },
+  "theBannerDidNotReact": {
+    "message": "Das Banner hat anders reagiert als erwartet."
+  },
+  "onlyButtonLeadsToPayment": {
+    "message": "Der einzige „$1“-Knopf führt zu einem Abo oder Login."
+  },
+  "noClearAcceptButtonFound": {
+    "message": "Kein eindeutiger „Akzeptieren“-Knopf erkannt."
+  },
+  "noClearRejectButtonFound": {
+    "message": "Kein eindeutiger „Ablehnen“-Knopf erkannt (nur „OK“/„Akzeptieren“ oder Einstellungen)."
+  },
+  "planRejectThenSave": {
+    "message": "Ablehnen: optionale Zwecke ablehnen, dann „$2“"
+  },
+  "thereIsOnlyAHide": {
+    "message": "Für dieses Banner gibt es nur eine Ausblende-Regel, keine Zustimmung."
+  },
+  "hideBanner": {
+    "message": "Banner ausblenden"
+  },
+  "hide": {
+    "message": "Ausblenden"
+  },
+  "leadsToPayment": {
+    "message": "„$1“ führt zu Abo oder Login."
+  },
+  "bannerCameBack": {
+    "message": "Das Banner ist nach der Antwort wiedergekommen."
+  },
+  "consentedAdsTracking": {
+    "message": "Eingewilligt (Werbung & Tracking)"
+  },
+  "rejectingRequiresASubscription": {
+    "message": "Ablehnen nur mit Abo möglich"
+  },
+  "contentpassWithoutASubscriptionOnly": {
+    "message": "Contentpass: ohne Abo nur mit Werbung und Tracking."
+  },
+  "clickLabel": {
+    "message": "„$1“ klicken"
+  },
+  "fullRejectNeedsASubscription": {
+    "message": "Ganz ablehnen nur mit Abo"
+  },
+  "bannerCameBackAfterSave": {
+    "message": "Das Banner ist nach dem Speichern wiedergekommen – die Seite hat die Auswahl offenbar nicht angenommen."
+  },
+  "noAcceptButtonFound": {
+    "message": "Kein „Zustimmen“-Knopf gefunden."
+  },
+  "onlyAcceptOrASubscription": {
+    "message": "Nur „Zustimmen“ oder Abo, keine Einstellungen zum Ablehnen."
+  },
+  "wasClickedButTheBanner": {
+    "message": "„$1“ wurde geklickt, aber das Banner ist geblieben."
+  },
+  "noSaveButtonFound": {
+    "message": "Kein „Speichern“-Knopf gefunden."
+  },
+  "thesePurposesCouldNotBe": {
+    "message": "Diese Zwecke ließen sich nicht abwählen"
+  },
+  "staysDisabledTheSiteApparently": {
+    "message": "„$1“ bleibt gesperrt – die Seite verlangt offenbar weitere Einwilligungen."
+  },
+  "consentedOnlyToRequiredPurposes": {
+    "message": "Nur $1 verlangten Zwecken zugestimmt, Rest abgelehnt"
+  },
+  "wasClickedButTheDialog": {
+    "message": "„$1“ wurde geklickt, aber der Dialog ist geblieben (z. B. weil Pflicht-Zwecke fehlen)."
+  },
+  "bannerOffersNoWayTo": {
+    "message": "Banner bietet kein Ablehnen"
+  },
+  "settingsOfferNoWayTo": {
+    "message": "Einstellungen bieten kein Ablehnen"
+  },
+  "noWayToRejectHere": {
+    "message": "Ablehnen geht hier nicht"
+  },
+  "onlyOrASubscription": {
+    "message": "Nur „$1“ oder ein Abo."
+  },
+  "theBannerOnlyOffersNo": {
+    "message": "Das Banner bietet nur „$1“, kein Ablehnen und keine Einstellungen."
+  },
+  "theSettingsOnlyOfferNo": {
+    "message": "Die Einstellungen bieten nur „$1“, kein Ablehnen."
+  },
+  "freeAccessOnlyWithConsent": {
+    "message": "Kostenlos nur mit Einwilligung in $1 Zwecke"
+  },
+  "restRejectedStaysDisabledUntil": {
+    "message": "Rest abgelehnt. „$1“ bleibt gesperrt, bis du diesen zustimmst:\n$2"
+  },
+  "freeAccessOnlyIfYou": {
+    "message": "Kostenlos nur mit Zustimmung zu:\n$1"
+  },
+  "acceptThese": {
+    "message": "Diesen $1 zustimmen"
+  },
+  "settingsPageNoClearReject": {
+    "message": "Einstellungsseite: kein eindeutiger Ablehnen-Knopf"
+  },
+  "severalRejectButtonsOnThe": {
+    "message": "Mehrere Ablehnen-Knöpfe auf der Einstellungsseite."
+  },
+  "tcfConsentStringStoresYour": {
+    "message": "TCF-Einwilligungs-String (speichert deine Wahl)"
+  },
+  "onetrustStoresYourChoice": {
+    "message": "OneTrust: speichert deine Wahl"
+  },
+  "cookiebotStoresYourChoice": {
+    "message": "Cookiebot: speichert deine Wahl"
+  },
+  "sourcepointStoresYourChoice": {
+    "message": "Sourcepoint: speichert deine Wahl"
+  },
+  "usercentricsStoresYourChoice": {
+    "message": "Usercentrics: speichert deine Wahl"
+  },
+  "didomiStoresYourChoice": {
+    "message": "Didomi: speichert deine Wahl"
+  },
+  "consentmanagerStoresYourChoice": {
+    "message": "consentmanager: speichert deine Wahl"
+  },
+  "cookieBannerPluginStoresYour": {
+    "message": "Cookie-Banner-Plugin: speichert deine Wahl"
+  },
+  "storesYourChoice": {
+    "message": "speichert deine Wahl"
+  },
+  "infonlineAudienceMeasurement": {
+    "message": "INFOnline (Reichweitenmessung)"
+  },
+  "googleInclAdvertising": {
+    "message": "Google (u. a. Werbung)"
+  },
+  "id5IdMatching": {
+    "message": "ID5 (ID-Abgleich)"
+  },
+  "advertisingIdPrebidUid2": {
+    "message": "Werbe-ID (Prebid/UID2)"
+  },
+  "thisPageHasNoCookies": {
+    "message": "Diese Seite hat keine Cookies, die man auswerten kann."
+  },
+  "countdownRunning": {
+    "message": "Countdown läuft ($1)."
+  },
+  "didNotWork": {
+    "message": "Nicht geklappt"
+  },
+  "pleaseChooseYourself": {
+    "message": "Bitte selbst wählen."
+  },
+  "cancelledByYou": {
+    "message": "Von dir abgebrochen"
+  },
+  "pausedBannersAreLeftAlone": {
+    "message": "Pausiert – Banner bleiben hier unberührt."
+  },
+  "off": {
+    "message": "aus"
+  },
+  "noCookieBannerAnswered": {
+    "message": "Kein Cookie-Banner beantwortet."
+  },
+  "reEnable": {
+    "message": "Wieder aktivieren"
+  },
+  "noCookiesToAnalyse": {
+    "message": "Keine Cookies auswertbar."
+  },
+  "knownTrackers": {
+    "message": "bekannte Tracker"
+  },
+  "newSinceAnswer": {
+    "message": "neu seit Antwort"
+  },
+  "tcfPurpose1": {
+    "message": "Informationen auf dem Gerät speichern/abrufen"
+  },
+  "tcfPurpose2": {
+    "message": "Einfache Werbung"
+  },
+  "tcfPurpose3": {
+    "message": "Profile für personalisierte Werbung"
+  },
+  "tcfPurpose4": {
+    "message": "Personalisierte Werbung anzeigen"
+  },
+  "tcfPurpose5": {
+    "message": "Profile für personalisierte Inhalte"
+  },
+  "tcfPurpose6": {
+    "message": "Personalisierte Inhalte anzeigen"
+  },
+  "tcfPurpose7": {
+    "message": "Werbe-Leistung messen"
+  },
+  "tcfPurpose8": {
+    "message": "Inhalte-Leistung messen"
+  },
+  "tcfPurpose9": {
+    "message": "Zielgruppen-Statistik"
+  },
+  "tcfPurpose10": {
+    "message": "Produkte entwickeln und verbessern"
+  },
+  "tcfPurpose11": {
+    "message": "Begrenzte Daten für Inhalte"
+  },
+  "consent": {
+    "message": "Einwilligung"
+  },
+  "analytics": {
+    "message": "Analyse"
+  },
+  "advertising": {
+    "message": "Werbung"
+  },
+  "new": {
+    "message": "neu"
+  },
+  "changed": {
+    "message": "geändert"
+  },
+  "rejectedEssentialOnly": {
+    "message": "Abgelehnt (nur Essenzielle)"
+  },
+  "answerFailed": {
+    "message": "Antwort fehlgeschlagen"
+  },
+  "leftToYou": {
+    "message": "Dir überlassen"
+  },
+  "countdownWasStillRunning": {
+    "message": "Countdown lief noch"
+  },
+  "pluginPausedOnThisSite": {
+    "message": "Plugin auf dieser Seite pausiert"
+  },
+  "endOfSession": {
+    "message": "Sitzungsende"
+  },
+  "expired": {
+    "message": "abgelaufen"
+  },
+  "theTabIsNoLonger": {
+    "message": "Der Tab ist nicht mehr offen."
+  },
+  "cookieReport": {
+    "message": "Cookie-Bericht"
+  },
+  "asOf": {
+    "message": "Stand"
+  },
+  "comparedWithTheStateBefore": {
+    "message": "Vergleich mit dem Zustand vor deiner Antwort"
+  },
+  "noBeforeStateThePlugin": {
+    "message": "kein Vorher-Zustand (das Plugin hat auf dieser Seite nichts geklickt)"
+  },
+  "noBannerAnswered": {
+    "message": "Kein Banner beantwortet"
+  },
+  "whatThePluginDid": {
+    "message": "Was das Plugin getan hat"
+  },
+  "cookiesInTotalFirstParty": {
+    "message": "Cookies gesamt ($1 eigene, $2 Drittanbieter)"
+  },
+  "newChangedSinceYourAnswer": {
+    "message": "neu/geändert seit deiner Antwort"
+  },
+  "knownAdvertisingCookies": {
+    "message": "bekannte Werbe-Cookies"
+  },
+  "knownAnalyticsCookies": {
+    "message": "bekannte Analyse-Cookies"
+  },
+  "noConsentToAnyPurpose": {
+    "message": "Keine Einwilligung in Zwecke"
+  },
+  "consentToOf11Purposes": {
+    "message": "Einwilligung in $1 von 11 Zwecken"
+  },
+  "vendorsWithConsent": {
+    "message": "Anbieter mit Einwilligung"
+  },
+  "vendorsRelyOnLegitimateInterest": {
+    "message": "Anbieter berufen sich auf „berechtigtes Interesse“"
+  },
+  "consented": {
+    "message": "eingewilligt"
+  },
+  "legitimateInterest": {
+    "message": "berechtigtes Interesse"
+  },
+  "no": {
+    "message": "nein"
+  },
+  "noteAccordingToTheSignal": {
+    "message": "Hinweis: Das Banner ist laut Signal noch offen, die Auswahl ist also noch nicht gespeichert."
+  },
+  "thisSite": {
+    "message": "Diese Seite"
+  },
+  "thirdParty": {
+    "message": "Drittanbieter"
+  },
+  "partitioned": {
+    "message": "partitioniert"
+  },
+  "noCookiesForThisSelection": {
+    "message": "Keine Cookies für diese Auswahl."
+  },
+  "essentialOnly": {
+    "message": "Nur Essenzielle"
+  },
+  "acceptAll": {
+    "message": "Alle akzeptieren"
+  },
+  "cookieBanner": {
+    "message": "Cookie-Banner"
+  },
+  "bannerWithoutAKnownRule": {
+    "message": "Banner ohne bekannte Regel (Texterkennung)"
+  },
+  "clickOrEscCancel": {
+    "message": "Klicken oder Esc = abbrechen"
+  },
+  "close": {
+    "message": "Schließen"
+  }
 }

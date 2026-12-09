@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cookie Autopilot",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "__MSG_extDescription__",
   "minimum_chrome_version": "120",
   "icons": {
@@ -34,7 +34,6 @@
   "permissions": [
     "storage",
     "scripting",
-    "tabs",
     "cookies",
     "webRequest"
   ],

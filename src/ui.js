@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import { i18n } from './i18n.js';
 // In-Page-UI: Countdown-Ring über dem Ziel-Knopf und Toasts.
 // Alles lebt in einem geschlossenen Shadow-DOM und (wenn möglich) im Top-Layer,
 // damit Seiten-CSS nichts kaputt macht und Modal-Dialoge uns nicht verdecken.
@@ -120,7 +120,7 @@ export function createUI() {
     let ringEl, hlEl;
     ringEl = document.createElement('div');
     ringEl.className = 'ring';
-    ringEl.title = `${title}\n${L('Klicken oder Esc = abbrechen', 'Click or Esc = cancel')}`;
+    ringEl.title = `${title}\n${i18n('clickOrEscCancel')}`;
     ringEl.innerHTML = ringSvg(color);
     if (target) {
       hlEl = document.createElement('div');
@@ -185,7 +185,7 @@ export function createUI() {
     raise();
     const el = document.createElement('div');
     el.className = `toast ${t.kind || 'info'}`;
-    el.innerHTML = `<div class="icon">${COOKIE_SVG}<span class="dot"></span></div><div class="title"></div><button class="close" title="${L('Schließen', 'Close')}">✕</button><div class="text"></div>`;
+    el.innerHTML = `<div class="icon">${COOKIE_SVG}<span class="dot"></span></div><div class="title"></div><button class="close" title="${i18n('close')}">✕</button><div class="text"></div>`;
     el.querySelector('.title').textContent = t.title;
     el.querySelector('.text').textContent = t.text || '';
     if (!t.text) el.querySelector('.text').remove();

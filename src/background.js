@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import { i18n } from './i18n.js';
 // Service Worker: liefert Regeln und Konfiguration an autoconsent, führt Eval-Snippets aus,
 // leitet UI-Nachrichten an den Hauptframe weiter und pflegt Badge und Tab-Status.
 import { evalSnippets, filterCompactRules } from '@duckduckgo/autoconsent';
@@ -83,8 +83,8 @@ async function setTabStatus(tabId, status) {
 async function refreshGlobalBadge() {
   const s = await getSettings();
   await chrome.action.setBadgeBackgroundColor({ color: '#64748b' });
-  await chrome.action.setBadgeText({ text: s.enabled ? '' : L('AUS', 'OFF') });
-  await chrome.action.setTitle({ title: s.enabled ? L('Cookie Autopilot (an)', 'Cookie Autopilot (on)') : L('Cookie Autopilot (aus)', 'Cookie Autopilot (off)') });
+  await chrome.action.setBadgeText({ text: s.enabled ? '' : i18n('badgeOff') });
+  await chrome.action.setTitle({ title: s.enabled ? i18n('cookieAutopilotOn') : i18n('cookieAutopilotOff') });
 }
 
 chrome.runtime.onInstalled.addListener(refreshGlobalBadge);
@@ -199,12 +199,9 @@ async function handle(msg, sender) {
             type: 'ccb:showToast',
             toast: {
               kind: 'warn',
-              title: L('Nicht fertig beantwortet – bitte selbst wählen', 'Not fully answered – please choose yourself'),
-              text: L(
-                `Nach „${(msg.clicks || []).join(' → ')}“ kam nicht der erwartete Dialog.`,
-                `After “${(msg.clicks || []).join(' → ')}” the expected dialog did not appear.`,
-              ),
-              actions: [{ id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+              title: i18n('notFullyAnsweredPleaseChoose'),
+              text: i18n('afterTheExpectedDialogDid', [(msg.clicks || []).join(' → ')]),
+              actions: [{ id: 'pause', label: i18n('pauseHere'), secondary: true }],
             },
           });
         }, msg.timeoutMs),
@@ -259,7 +256,7 @@ async function handle(msg, sender) {
         await setTabStatus(tabId, { state: 'paused', site });
         await toTop(tabId, {
           type: 'ccb:showToast',
-          toast: { kind: 'info', title: L(`Pausiert für ${site}`, `Paused for ${site}`), text: L('Ab dem nächsten Laden.', 'From the next page load.') },
+          toast: { kind: 'info', title: i18n('pausedFor', [site]), text: i18n('fromTheNextPageLoad') },
         });
       } else if (msg.id === 'report') {
         await chrome.tabs.create({ url: chrome.runtime.getURL(`report.html?tab=${tabId}`), index: sender.tab.index + 1 });
@@ -307,8 +304,8 @@ chrome.commands.onCommand.addListener(async (command) => {
     await toTop(tab.id, {
       type: 'ccb:showToast',
       toast: s.enabled
-        ? { kind: 'ok', title: L('Cookie Autopilot ist an', 'Cookie Autopilot is on'), text: L('Ab dem nächsten Laden.', 'From the next page load.') }
-        : { kind: 'info', title: L('Cookie Autopilot ist aus', 'Cookie Autopilot is off'), text: L('Alt+Shift+K schaltet wieder ein.', 'Alt+Shift+K turns it back on.') },
+        ? { kind: 'ok', title: i18n('cookieAutopilotIsOn'), text: i18n('fromTheNextPageLoad') }
+        : { kind: 'info', title: i18n('cookieAutopilotIsOff'), text: i18n('altShiftKTurnsIt') },
       force: true,
     });
   }

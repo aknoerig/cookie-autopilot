@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <link rel="stylesheet" href="popup.css" />
@@ -8,47 +8,47 @@
   <header>
     <img src="icons/icon32.png" alt="" width="24" height="24" />
     <h1>Cookie Autopilot</h1>
-    <label class="switch" title="Alles ein/aus (Alt+Shift+K)" data-en-title="All on/off (Alt+Shift+K)">
+    <label class="switch" data-i18n-title="popupToggleTitle">
       <input type="checkbox" id="enabled" />
       <span></span>
     </label>
   </header>
 
-  <section id="off-note" class="note" hidden data-en="Off – banners are left alone.">Ausgeschaltet – Banner bleiben unberührt.</section>
+  <section id="off-note" class="note" hidden data-i18n="popupOffNote"></section>
 
   <section>
-    <h2 data-en="My choice for cookie banners">Meine Wahl bei Cookie-Bannern</h2>
+    <h2 data-i18n="popupModeHeading"></h2>
     <div class="seg" role="radiogroup">
-      <label><input type="radio" name="mode" value="reject" /><span data-en="Essential only&lt;small&gt;rejects everything optional&lt;/small&gt;">Nur Essenzielle<small>lehnt alles Optionale ab</small></span></label>
-      <label><input type="radio" name="mode" value="accept" /><span data-en="Accept all&lt;small&gt;agrees to everything&lt;/small&gt;">Alle akzeptieren<small>stimmt allem zu</small></span></label>
+      <label><input type="radio" name="mode" value="reject" /><span><span data-i18n="essentialOnly"></span><small data-i18n="popupModeRejectHint"></small></span></label>
+      <label><input type="radio" name="mode" value="accept" /><span><span data-i18n="acceptAll"></span><small data-i18n="popupModeAcceptHint"></small></span></label>
     </div>
   </section>
 
   <section>
-    <h2><span data-en="Countdown before the click">Countdown vor dem Klick</span> <output id="cd-out"></output></h2>
+    <h2><span data-i18n="popupCountdownHeading"></span> <output id="cd-out"></output></h2>
     <input type="range" id="countdown" min="0" max="5000" step="500" />
-    <p class="hint" data-en="Esc, a click on the circle or anywhere on the page cancels.">Esc, ein Klick auf den Kreis oder irgendwo auf die Seite bricht ab.</p>
-    <label class="row"><input type="checkbox" id="toasts" /> <span data-en="Show a note after a successful answer">Hinweis nach erfolgreicher Antwort zeigen</span></label>
+    <p class="hint" data-i18n="popupCountdownHint"></p>
+    <label class="row"><input type="checkbox" id="toasts" /> <span data-i18n="popupShowToasts"></span></label>
   </section>
 
   <section id="site-box">
-    <h2><span data-en="This site:">Diese Seite:</span> <span id="site"></span></h2>
-    <p id="tab-status" class="status">Noch nichts passiert.</p>
-    <label class="row"><input type="checkbox" id="site-active" /> <span data-en="Active on this site">Auf dieser Seite aktiv</span></label>
-    <p id="reload-hint" class="hint" hidden><span data-en="Applies from the next load.">Gilt ab dem nächsten Laden.</span> <a href="#" id="reload" data-en="Reload now">Jetzt neu laden</a></p>
+    <h2><span data-i18n="popupThisSite"></span> <span id="site"></span></h2>
+    <p id="tab-status" class="status" data-i18n="popupNothingYet"></p>
+    <label class="row"><input type="checkbox" id="site-active" /> <span data-i18n="popupActiveOnSite"></span></label>
+    <p id="reload-hint" class="hint" hidden><span data-i18n="popupAppliesNextLoad"></span> <a href="#" id="reload" data-i18n="popupReloadNow"></a></p>
     <div class="cookies-line">
-      <span id="cookie-summary" data-en="Counting cookies …">Cookies werden gezählt …</span>
-      <button id="open-report" data-en="Cookie report">Cookie-Bericht</button>
+      <span id="cookie-summary" data-i18n="popupCountingCookies"></span>
+      <button id="open-report" data-i18n="cookieReport"></button>
     </div>
   </section>
 
   <section id="paused-box" hidden>
-    <h2 data-en="Paused sites">Pausierte Seiten</h2>
+    <h2 data-i18n="popupPausedSites"></h2>
     <ul id="paused"></ul>
   </section>
 
   <footer>
-    <span data-en="Alt+Shift+K toggles on/off">Alt+Shift+K schaltet ein/aus</span>
+    <span data-i18n="popupShortcutHint"></span>
     <span id="version"></span>
   </footer>
   <script src="popup.js"></script>

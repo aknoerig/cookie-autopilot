@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import { i18n } from './i18n.js';
 // Cookie-Bericht: welche Cookies liegen für diese Seite und ihre Drittanbieter im Browser,
 // was ist seit deiner Antwort neu, und was sagt das Einwilligungs-Signal (TCF) der Seite?
 import { getDomain } from 'tldts';
@@ -112,7 +112,7 @@ async function readTcf(tabId) {
 
 export async function buildReport(tabId) {
   const tab = await chrome.tabs.get(tabId);
-  if (!tab?.url || !/^https?:/.test(tab.url)) return { error: L('Diese Seite hat keine Cookies, die man auswerten kann.', 'This page has no cookies that can be analysed.') };
+  if (!tab?.url || !/^https?:/.test(tab.url)) return { error: i18n('thisPageHasNoCookies') };
   const [{ topSite, cookies }, tcf, store] = await Promise.all([
     collectCookies(tabId, tab.url),
     readTcf(tabId),
@@ -127,8 +127,8 @@ export async function buildReport(tabId) {
       const site = getDomain(c.domain.replace(/^\./, '')) || c.domain.replace(/^\./, '');
       let change = null;
       if (before) {
-        if (!(key in before.values)) change = 'neu';
-        else if (before.values[key] !== c.value) change = 'geändert';
+        if (!(key in before.values)) change = 'new';
+        else if (before.values[key] !== c.value) change = 'changed';
       }
       return {
         name: c.name,

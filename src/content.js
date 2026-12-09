@@ -3,7 +3,7 @@ import AutoConsent from '@duckduckgo/autoconsent';
 import { classifyButtonTextRegex } from '@duckduckgo/autoconsent/heuristics';
 import { DEFAULT_SETTINGS, getSettings, prettyCmp, MODE_LABEL } from './shared.js';
 import { createUI } from './ui.js';
-import { L, q } from './i18n.js';
+import { i18n, q } from './i18n.js';
 
 const isTop = window === window.top;
 const ui = createUI();
@@ -134,7 +134,7 @@ function onBlockedPay(cmpName) {
   blockedPay = null;
   const wall = findPayWall();
   if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
-  finishFailed(cmpName, L(`${q(label)} führt zu Abo oder Login – nicht geklickt.`, `${q(label)} leads to a subscription or sign-in – not clicked.`));
+  finishFailed(cmpName, i18n('leadsToPaymentNotClicked', [label]));
 }
 
 function onLoginPage() {
@@ -159,13 +159,13 @@ async function onPopupFound() {
   } catch {}
   if (isTop && fromSite && onLoginPage()) {
     phase = 'handled';
-    status('needsUser', cmp.name, L('Anmeldeseite – nichts geklickt', 'Sign-in page – nothing clicked'));
+    status('needsUser', cmp.name, i18n('signInPageNothingClicked'));
     toast({
       kind: 'warn',
       sticky: true,
-      title: L('Die Seite will eine Anmeldung', 'The site wants you to sign in'),
-      text: L('Vermutlich geht Ablehnen hier nur mit Konto. Geh zurück und wähle selbst.', 'Rejecting probably needs an account here. Go back and choose yourself.'),
-      actions: [{ id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+      title: i18n('theSiteWantsYouTo'),
+      text: i18n('rejectingProbablyNeedsAnAccount'),
+      actions: [{ id: 'pause', label: i18n('pauseHere'), secondary: true }],
     });
     return;
   }
@@ -174,13 +174,13 @@ async function onPopupFound() {
     plan = makePlan(cmp, settings.mode);
   } catch (e) {
     console.warn('[Cookie Autopilot] makePlan', e);
-    return finishFailed(cmp.name, L('Interner Fehler beim Analysieren des Banners.', 'Internal error while analysing the banner.'));
+    return finishFailed(cmp.name, i18n('internalErrorWhileAnalysingThe'));
   }
   try {
     return await startPlan(cmp.name, plan);
   } catch (e) {
     console.warn('[Cookie Autopilot] startPlan', e);
-    if (phase !== 'handled') finishFailed(cmp.name, L('Interner Fehler.', 'Internal error.'));
+    if (phase !== 'handled') finishFailed(cmp.name, i18n('internalError'));
   }
 }
 
@@ -196,9 +196,9 @@ async function startPlan(cmpName, plan) {
     status('needsUser', cmpName, plan.reason);
     toast({
       kind: 'warn',
-      title: L('Bitte selbst entscheiden', 'Your call'),
+      title: i18n('yourCall'),
       text: plan.reason,
-      actions: [{ id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+      actions: [{ id: 'pause', label: i18n('pauseHere'), secondary: true }],
     });
     return;
   }
@@ -215,7 +215,7 @@ async function startPlan(cmpName, plan) {
   const handle = ui.countdown({
     target: plan.target,
     title: plan.title,
-    short: plan.short || (settings.mode === 'accept' ? L('Akzeptieren', 'Accept') : L('Ablehnen', 'Reject')),
+    short: plan.short || (settings.mode === 'accept' ? i18n('accept') : i18n('reject')),
     durationMs: settings.countdownMs,
     color: settings.mode === 'accept' ? '#16a34a' : '#2563eb',
   });
@@ -240,11 +240,11 @@ async function startPlan(cmpName, plan) {
   status('cancelled', cmpName);
   toast({
     kind: 'info',
-    title: L('Abgebrochen – Banner bleibt offen', 'Cancelled – banner stays open'),
+    title: i18n('cancelledBannerStaysOpen'),
     actions: [
       {
         id: `runNow:${token}`,
-        label: settings.mode === 'accept' ? L('Doch akzeptieren', 'Accept anyway') : L('Doch ablehnen', 'Reject anyway'),
+        label: settings.mode === 'accept' ? i18n('acceptAnyway') : i18n('rejectAnyway'),
       },
     ],
   });
@@ -300,14 +300,14 @@ async function execute(plan, { keepLog = false } = {}) {
 function finishDone(cmpName, isCosmetic, { title, deferMs } = {}) {
   phase = 'handled';
   const clicks = clickLog.length
-    ? `${L('Geklickt', 'Clicked')}: ${formatClicks(clickLog)}`
-    : L('Über die Schnittstelle des Banners beantwortet (ohne sichtbaren Klick).', "Answered through the banner's interface (no visible click).");
+    ? `${i18n('clicked')}: ${formatClicks(clickLog)}`
+    : i18n('answeredThroughTheBannerS');
   if (isCosmetic) {
     status('hidden', cmpName);
     toast({
       kind: 'info',
-      title: L('Ausgeblendet, nicht beantwortet', 'Hidden, not answered'),
-      actions: [{ id: 'report', label: L('Cookies', 'Cookies') }, { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+      title: i18n('hiddenNotAnswered'),
+      actions: [{ id: 'report', label: i18n('cookies') }, { id: 'pause', label: i18n('pauseHere'), secondary: true }],
       quiet: true,
     });
     return;
@@ -318,10 +318,10 @@ function finishDone(cmpName, isCosmetic, { title, deferMs } = {}) {
     title:
       title ||
       (settings.mode === 'accept'
-        ? L('Akzeptiert', 'Accepted')
-        : L('Abgelehnt', 'Rejected')),
+        ? i18n('accepted')
+        : i18n('rejected')),
     text: clickLog.length ? formatClicks(clickLog) : '',
-    actions: [{ id: 'report', label: L('Cookies', 'Cookies') }, { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+    actions: [{ id: 'report', label: i18n('cookies') }, { id: 'pause', label: i18n('pauseHere'), secondary: true }],
     quiet: true,
   };
   if (deferMs) {
@@ -335,19 +335,19 @@ function finishDone(cmpName, isCosmetic, { title, deferMs } = {}) {
 function finishFailed(cmpName, reason) {
   if (phase === 'handled' && !reason) return;
   phase = 'handled';
-  const partial = clickLog.length ? ` ${L('Bisher geklickt', 'Clicked so far')}: ${formatClicks(clickLog)}.` : '';
+  const partial = clickLog.length ? ` ${i18n('clickedSoFar')}: ${formatClicks(clickLog)}.` : '';
   status('failed', cmpName, partial.trim());
   toast({
     kind: 'warn',
-    title: L('Nicht beantwortet – bitte selbst wählen', 'Not answered – please choose yourself'),
-    text: reason || L('Das Banner hat anders reagiert als erwartet.', 'The banner did not react as expected.'),
-    actions: [{ id: 'report', label: L('Cookies', 'Cookies') }, { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+    title: i18n('notAnsweredPleaseChooseYourself'),
+    text: reason || i18n('theBannerDidNotReact'),
+    actions: [{ id: 'report', label: i18n('cookies') }, { id: 'pause', label: i18n('pauseHere'), secondary: true }],
   });
 }
 
 // ---------- Plan: was wird getan, worauf zeigt der Ring? ----------
 function makePlan(cmp, mode) {
-  const verb = mode === 'accept' ? L('Akzeptieren', 'Accept') : L('Ablehnen', 'Reject');
+  const verb = mode === 'accept' ? i18n('accept') : i18n('reject');
 
   // Unbekannte Banner, per Texterkennung gefunden: nur handeln, wenn es einen eindeutigen Knopf gibt
   if (cmp.name.startsWith('HEURISTIC')) {
@@ -357,7 +357,7 @@ function makePlan(cmp, mode) {
     if (!btn && buttons.some((b) => b.regexClassification === want && b.element && leadsToPayment(b.element))) {
       return {
         blocked: true,
-        reason: L(`Der einzige ${q(verb)}-Knopf führt zu einem Abo oder Login.`, `The only ${q(verb)} button leads to a subscription or login.`),
+        reason: i18n('onlyButtonLeadsToPayment', [verb]),
       };
     }
     if (!btn && mode === 'reject') {
@@ -369,16 +369,13 @@ function makePlan(cmp, mode) {
         blocked: true,
         reason:
           mode === 'accept'
-            ? L('Kein eindeutiger „Akzeptieren“-Knopf erkannt.', 'No clear “Accept” button found.')
-            : L(
-                'Kein eindeutiger „Ablehnen“-Knopf erkannt (nur „OK“/„Akzeptieren“ oder Einstellungen).',
-                'No clear “Reject” button found (only “OK”/“Accept” or settings).',
-              ),
+            ? i18n('noClearAcceptButtonFound')
+            : i18n('noClearRejectButtonFound'),
       };
     }
     return {
       target: btn.element,
-      title: `${verb}: ${q(labelOf(btn.element))}`,
+      title: i18n('actionLabel', [verb, labelOf(btn.element)]),
       run: () => heuristicClick(btn.element),
     };
   }
@@ -389,10 +386,7 @@ function makePlan(cmp, mode) {
     const save = firstVisible('.sp_choice_type_SAVE_AND_EXIT');
     return {
       target: save,
-      title: L(
-        `Ablehnen: optionale Zwecke ablehnen, dann ${q(save ? labelOf(save) : 'Speichern')}`,
-        `Reject: reject optional purposes, then ${q(save ? labelOf(save) : 'Save')}`,
-      ),
+      title: i18n('planRejectThenSave', [save ? labelOf(save) : i18n('save')]),
       run: async () => {
         if (await waitFor(() => document.querySelector('.pur-buttons-container'), 3000)) return spPurReject(SP_PAYWALL);
         // Manche Einstellungsdialoge (z. B. faz.net) bieten nur „Einverstanden“ – kein Ablehnen, kein Speichern.
@@ -418,14 +412,14 @@ function makePlan(cmp, mode) {
       // z. B. BBC „Yes, I agree“: gibt es genau einen Zustimmen-Knopf, den klicken
       const t = predictTarget(cmp, 'accept');
       if (t && t.kind === 'accept' && !leadsToPayment(t.el)) {
-        return { target: t.el, title: `${verb}: ${q(labelOf(t.el))}`, run: () => heuristicClick(t.el) };
+        return { target: t.el, title: i18n('actionLabel', [verb, labelOf(t.el)]), run: () => heuristicClick(t.el) };
       }
-      return { blocked: true, reason: L('Für dieses Banner gibt es nur eine Ausblende-Regel, keine Zustimmung.', 'There is only a hide rule for this banner, no way to accept.') };
+      return { blocked: true, reason: i18n('thereIsOnlyAHide') };
     }
     return {
       target: null,
-      title: L('Banner ausblenden', 'Hide banner'),
-      short: L('Ausblenden', 'Hide'),
+      title: i18n('hideBanner'),
+      short: i18n('hide'),
       run: () => consent.receiveMessageCallback({ type: 'optOut' }),
     };
   }
@@ -435,12 +429,12 @@ function makePlan(cmp, mode) {
   if (t && mode === 'reject' && leadsToPayment(t.el)) {
     const wall = findPayWall();
     if (wall) return { ask: () => askAcceptOnly(PAYWALL, wall.accept, 'paywall') };
-    return { blocked: true, reason: L(`${q(labelOf(t.el))} führt zu Abo oder Login.`, `${q(labelOf(t.el))} leads to a subscription or sign-in.`) };
+    return { blocked: true, reason: i18n('leadsToPayment', [labelOf(t.el)]) };
   }
   const run = () => consent.receiveMessageCallback({ type: mode === 'accept' ? 'optIn' : 'optOut' });
   if (t) {
     const label = labelOf(t.el);
-    const title = t.kind === 'settings' ? `${verb} ${L('über', 'via')} ${q(label)}` : `${verb}: ${q(label)}`;
+    const title = t.kind === 'settings' ? i18n('actionViaLabel', [verb, label]) : i18n('actionLabel', [verb, label]);
     return { target: t.el, title, run };
   }
   return {
@@ -486,12 +480,12 @@ async function watchContentpass() {
 
   const prior = await askConfirmed();
   if (prior.attempts > 0) {
-    return startPlan(CONTENTPASS, { blocked: true, reason: L('Das Banner ist nach der Antwort wiedergekommen.', 'The banner came back after answering.') });
+    return startPlan(CONTENTPASS, { blocked: true, reason: i18n('bannerCameBack') });
   }
   if (settings.mode === 'accept') {
     return startPlan(CONTENTPASS, {
       target: accept,
-      title: `${L('Akzeptieren', 'Accept')}: ${q(labelOf(accept))}`,
+      title: i18n('actionLabel', [i18n('accept'), labelOf(accept)]),
       run: () => {
         send({ type: 'ccb:flowStart', cmp: CONTENTPASS, mode: settings.mode, timeoutMs: 8000, clicks: [] });
         return clickAndConfirm(accept, CONTENTPASS);
@@ -502,16 +496,16 @@ async function watchContentpass() {
   // „Nur Essenzielle“: nicht möglich ohne Abo → dir überlassen, mit Einwilligen als ausdrücklicher Option
   phase = 'cancelled';
   const token = Math.random().toString(36).slice(2);
-  pendingRun = { token, plan: { run: () => clickAndConfirm(accept, CONTENTPASS, { title: L('Eingewilligt (Werbung & Tracking)', 'Consented (ads & tracking)') }) } };
-  status('needsUser', CONTENTPASS, L('Ablehnen nur mit Abo möglich', 'Rejecting requires a subscription'));
+  pendingRun = { token, plan: { run: () => clickAndConfirm(accept, CONTENTPASS, { title: i18n('consentedAdsTracking') }) } };
+  status('needsUser', CONTENTPASS, i18n('rejectingRequiresASubscription'));
   toast({
     kind: 'warn',
     sticky: true,
     title: ESSENTIAL_NEEDS_SUB(),
-    text: L('Contentpass: ohne Abo nur mit Werbung und Tracking.', 'Contentpass: without a subscription only with ads and tracking.'),
+    text: i18n('contentpassWithoutASubscriptionOnly'),
     actions: [
-      { id: `runNow:${token}`, label: L(`${q(labelOf(accept))} klicken`, `Click ${q(labelOf(accept))}`) },
-      { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true },
+      { id: `runNow:${token}`, label: i18n('clickLabel', [labelOf(accept)]) },
+      { id: 'pause', label: i18n('pauseHere'), secondary: true },
     ],
   });
 }
@@ -581,15 +575,15 @@ async function watchPayWall() {
       const btn = findConsentButton(settings.mode === 'accept' ? 'accept' : 'reject');
       if (!btn) continue;
       phase = 'counting';
-      const verb = settings.mode === 'accept' ? L('Akzeptieren', 'Accept') : L('Ablehnen', 'Reject');
-      return startPlan(consent.foundCmp?.name || 'HEURISTIC', { target: btn, title: `${verb}: ${q(labelOf(btn))}`, run: () => heuristicClick(btn) });
+      const verb = settings.mode === 'accept' ? i18n('accept') : i18n('reject');
+      return startPlan(consent.foundCmp?.name || 'HEURISTIC', { target: btn, title: i18n('actionLabel', [verb, labelOf(btn)]), run: () => heuristicClick(btn) });
     }
     phase = 'counting';
     if (settings.mode === 'accept') {
       const accept = hit.accept;
       return startPlan(PAYWALL, {
         target: accept,
-        title: `${L('Akzeptieren', 'Accept')}: ${q(labelOf(accept))}`,
+        title: i18n('actionLabel', [i18n('accept'), labelOf(accept)]),
         run: () => {
           send({ type: 'ccb:flowStart', cmp: PAYWALL, mode: settings.mode, timeoutMs: 8000, clicks: [] });
           return clickAndConfirm(accept, PAYWALL);
@@ -604,7 +598,7 @@ async function watchPayWall() {
 // autoconsent lässt Sourcepoint-Banner mit Abo-Option bewusst aus. Gibt es dort „Einstellungen“,
 // lehnen wir über den Einstellungsdialog alle optionalen Zwecke ab. Sonst: Nutzer entscheidet.
 const SP_PAYWALL = 'Sourcepoint (Pay or Okay)';
-const ESSENTIAL_NEEDS_SUB = () => L('Ganz ablehnen nur mit Abo', 'Full reject needs a subscription');
+const ESSENTIAL_NEEDS_SUB = () => i18n('fullRejectNeedsASubscription');
 
 function firstVisible(sel) {
   return [...document.querySelectorAll(sel)].find(isVisible) || null;
@@ -636,22 +630,19 @@ async function watchSourcepointMessage() {
     // Banner ist nach unserem Durchlauf wieder da → nicht im Kreis klicken
     plan = {
       blocked: true,
-      reason: L(
-        'Das Banner ist nach dem Speichern wiedergekommen – die Seite hat die Auswahl offenbar nicht angenommen.',
-        'The banner came back after saving – the site apparently did not accept the choice.',
-      ),
+      reason: i18n('bannerCameBackAfterSave'),
     };
   } else if (mode === 'accept') {
     plan = accept
-      ? { target: accept, title: `${L('Akzeptieren', 'Accept')}: ${q(labelOf(accept))}`, run: () => clickAndFinish(accept) }
-      : { blocked: true, reason: L('Kein „Zustimmen“-Knopf gefunden.', 'No “Accept” button found.') };
+      ? { target: accept, title: i18n('actionLabel', [i18n('accept'), labelOf(accept)]), run: () => clickAndFinish(accept) }
+      : { blocked: true, reason: i18n('noAcceptButtonFound') };
   } else if (reject) {
-    plan = { target: reject, title: `${L('Ablehnen', 'Reject')}: ${q(labelOf(reject))}`, run: () => clickAndFinish(reject) };
+    plan = { target: reject, title: i18n('actionLabel', [i18n('reject'), labelOf(reject)]), run: () => clickAndFinish(reject) };
   } else if (manage) {
     const label = labelOf(manage);
     plan = {
       target: manage,
-      title: `${L('Ablehnen über', 'Reject via')} ${q(label)}`,
+      title: i18n('actionViaLabel', [i18n('reject'), label]),
       run: () => {
         send({ type: 'ccb:flowStart', cmp: SP_PAYWALL, mode, timeoutMs: 15000, clicks: [label] });
         manage.click();
@@ -659,7 +650,7 @@ async function watchSourcepointMessage() {
       },
     };
   } else {
-    plan = { blocked: true, reason: L('Nur „Zustimmen“ oder Abo, keine Einstellungen zum Ablehnen.', 'Only “Accept” or a subscription, no settings to reject.') };
+    plan = { blocked: true, reason: i18n('onlyAcceptOrASubscription') };
   }
   return startPlan(SP_PAYWALL, plan);
 }
@@ -672,7 +663,7 @@ async function clickAndConfirm(el, cmpName, opts = {}) {
   await sleep(1800);
   if (el.isConnected && isVisible(el)) {
     send({ type: 'ccb:cancelDeferred' });
-    finishFailed(cmpName, opts.failReason || L(`${q(labelOf(el))} wurde geklickt, aber das Banner ist geblieben.`, `${q(labelOf(el))} was clicked, but the banner stayed.`));
+    finishFailed(cmpName, opts.failReason || i18n('wasClickedButTheBanner', [labelOf(el)]));
   }
 }
 
@@ -736,7 +727,7 @@ async function spPurReject(cmpName, { allowRequired = false } = {}) {
 
   await sleep(250);
   const save = firstVisible('.sp_choice_type_SAVE_AND_EXIT');
-  if (!save) return finishFailed(cmpName, L('Kein „Speichern“-Knopf gefunden.', 'No “Save” button found.'));
+  if (!save) return finishFailed(cmpName, i18n('noSaveButtonFound'));
   const isLocked = () => save.disabled || save.getAttribute('aria-disabled') === 'true' || getComputedStyle(save).pointerEvents === 'none';
 
   // Manche Seiten (z. B. zeit.de) markieren Pflicht-Zwecke nicht, sperren aber „Speichern“, bis man
@@ -752,23 +743,17 @@ async function spPurReject(cmpName, { allowRequired = false } = {}) {
     await sleep(250);
   }
   for (const r of rows) if (!r.required && !implied.includes(r) && r.yes && isActive(r.yes) && !r.no) stuck.push(r.name);
-  if (stuck.length) return finishFailed(cmpName, `${L('Diese Zwecke ließen sich nicht abwählen', 'These purposes could not be deselected')}: ${stuck.join('; ')}.`);
+  if (stuck.length) return finishFailed(cmpName, `${i18n('thesePurposesCouldNotBe')}: ${stuck.join('; ')}.`);
   if (isLocked()) {
     return finishFailed(
       cmpName,
-      L(
-        `${q(labelOf(save))} bleibt gesperrt – die Seite verlangt offenbar weitere Einwilligungen.`,
-        `${q(labelOf(save))} stays disabled – the site apparently requires further consent.`,
-      ),
+      i18n('staysDisabledTheSiteApparently', [labelOf(save)]),
     );
   }
   const n = required.length + implied.length;
   return clickAndConfirm(save, cmpName, {
-    title: n ? L(`Nur ${n} verlangten Zwecken zugestimmt, Rest abgelehnt`, `Consented only to ${n} required purposes, rejected the rest`) : undefined,
-    failReason: L(
-      `${q(labelOf(save))} wurde geklickt, aber der Dialog ist geblieben (z. B. weil Pflicht-Zwecke fehlen).`,
-      `${q(labelOf(save))} was clicked, but the dialog stayed (e.g. because required purposes are missing).`,
-    ),
+    title: n ? i18n('consentedOnlyToRequiredPurposes', [n]) : undefined,
+    failReason: i18n('wasClickedButTheDialog', [labelOf(save)]),
   });
 }
 
@@ -778,7 +763,7 @@ function askAcceptOnly(cmpName, accept, where = 'settings') {
   const token = Math.random().toString(36).slice(2);
   pendingRun = {
     token,
-    plan: { keepLog: true, run: () => clickAndConfirm(accept, cmpName, { title: L('Eingewilligt (Werbung & Tracking)', 'Consented (ads & tracking)') }) },
+    plan: { keepLog: true, run: () => clickAndConfirm(accept, cmpName, { title: i18n('consentedAdsTracking') }) },
   };
   const banner = where === 'banner';
   const paywall = where === 'paywall';
@@ -786,23 +771,23 @@ function askAcceptOnly(cmpName, accept, where = 'settings') {
     'needsUser',
     cmpName,
     paywall
-      ? L('Ablehnen nur mit Abo möglich', 'Rejecting requires a subscription')
+      ? i18n('rejectingRequiresASubscription')
       : banner
-        ? L('Banner bietet kein Ablehnen', 'Banner offers no way to reject')
-        : L('Einstellungen bieten kein Ablehnen', 'Settings offer no way to reject'),
+        ? i18n('bannerOffersNoWayTo')
+        : i18n('settingsOfferNoWayTo'),
   );
   toast({
     kind: 'warn',
     sticky: true,
-    title: banner ? L('Ablehnen geht hier nicht', 'No way to reject here') : ESSENTIAL_NEEDS_SUB(),
+    title: banner ? i18n('noWayToRejectHere') : ESSENTIAL_NEEDS_SUB(),
     text: paywall
-      ? L(`Nur ${q(labelOf(accept))} oder ein Abo.`, `Only ${q(labelOf(accept))} or a subscription.`)
+      ? i18n('onlyOrASubscription', [labelOf(accept)])
       : banner
-        ? L(`Das Banner bietet nur ${q(labelOf(accept))}, kein Ablehnen und keine Einstellungen.`, `The banner only offers ${q(labelOf(accept))}, no reject and no settings.`)
-        : L(`Die Einstellungen bieten nur ${q(labelOf(accept))}, kein Ablehnen.`, `The settings only offer ${q(labelOf(accept))}, no way to reject.`),
+        ? i18n('theBannerOnlyOffersNo', [labelOf(accept)])
+        : i18n('theSettingsOnlyOfferNo', [labelOf(accept)]),
     actions: [
-      { id: `runNow:${token}`, label: L(`${q(labelOf(accept))} klicken`, `Click ${q(labelOf(accept))}`) },
-      { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true },
+      { id: `runNow:${token}`, label: i18n('clickLabel', [labelOf(accept)]) },
+      { id: 'pause', label: i18n('pauseHere'), secondary: true },
     ],
   });
 }
@@ -813,20 +798,17 @@ function askForRequired(cmpName, names, lockedSave) {
   const token = Math.random().toString(36).slice(2);
   pendingRun = { token, plan: { keepLog: true, run: () => spPurReject(cmpName, { allowRequired: true }) } };
   const list = names.map((n) => `• ${n}`).join('\n');
-  status('needsUser', cmpName, L(`Kostenlos nur mit Einwilligung in ${names.length} Zwecke`, `Free access only with consent to ${names.length} purposes`));
+  status('needsUser', cmpName, i18n('freeAccessOnlyWithConsent', [names.length]));
   toast({
     kind: 'warn',
     sticky: true,
     title: ESSENTIAL_NEEDS_SUB(),
     text: lockedSave
-      ? L(
-          `Rest abgelehnt. ${q(lockedSave)} bleibt gesperrt, bis du diesen zustimmst:\n${list}`,
-          `Rest rejected. ${q(lockedSave)} stays disabled until you accept:\n${list}`,
-        )
-      : L(`Kostenlos nur mit Zustimmung zu:\n${list}`, `Free access only if you accept:\n${list}`),
+      ? i18n('restRejectedStaysDisabledUntil', [lockedSave, list])
+      : i18n('freeAccessOnlyIfYou', [list]),
     actions: [
-      { id: `runNow:${token}`, label: L(`Diesen ${names.length} zustimmen`, `Accept these ${names.length}`) },
-      { id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true },
+      { id: `runNow:${token}`, label: i18n('acceptThese', [names.length]) },
+      { id: 'pause', label: i18n('pauseHere'), secondary: true },
     ],
   });
 }
@@ -887,12 +869,12 @@ async function watchContinuation() {
   if (!pick || pick === 'busy') return;
   if (pick === 'ambiguous') {
     phase = 'handled';
-    status('needsUser', cont.cmpName, L('Einstellungsseite: kein eindeutiger Ablehnen-Knopf', 'Settings page: no clear reject button'));
+    status('needsUser', cont.cmpName, i18n('settingsPageNoClearReject'));
     return toast({
       kind: 'warn',
-      title: L('Bitte selbst entscheiden', 'Your call'),
-      text: L('Mehrere Ablehnen-Knöpfe auf der Einstellungsseite.', 'Several reject buttons on the settings page.'),
-      actions: [{ id: 'pause', label: L('Hier pausieren', 'Pause here'), secondary: true }],
+      title: i18n('yourCall'),
+      text: i18n('severalRejectButtonsOnThe'),
+      actions: [{ id: 'pause', label: i18n('pauseHere'), secondary: true }],
     });
   }
   // Die Seite muss ihre Knöpfe erst verdrahten (Hydration), sonst verpufft der Klick

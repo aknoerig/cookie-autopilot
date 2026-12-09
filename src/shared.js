@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import { i18n } from './i18n.js';
 // Gemeinsame Einstellungen und Hilfsfunktionen
 export const DEFAULT_SETTINGS = {
   enabled: true,
@@ -35,14 +35,14 @@ export function isPaused(settings, site) {
 }
 
 export const MODE_LABEL = {
-  reject: L('Nur Essenzielle', 'Essential only'),
-  accept: L('Alle akzeptieren', 'Accept all'),
+  reject: i18n('essentialOnly'),
+  accept: i18n('acceptAll'),
 };
 
 // Lesbarer Name für eine erkannte Banner-Regel
 export function prettyCmp(name) {
-  if (!name) return L('Cookie-Banner', 'Cookie banner');
-  if (name.startsWith('HEURISTIC')) return L('Banner ohne bekannte Regel (Texterkennung)', 'Banner without a known rule (text detection)');
+  if (!name) return i18n('cookieBanner');
+  if (name.startsWith('HEURISTIC')) return i18n('bannerWithoutAKnownRule');
   if (name === 'Sourcepoint-frame') return 'Sourcepoint';
   if (name === 'contentpass') return 'Contentpass (Pay or Okay)';
   if (name === 'epaas') return 'ePaaS';

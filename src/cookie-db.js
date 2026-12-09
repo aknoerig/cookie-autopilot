@@ -1,17 +1,17 @@
-import { L } from './i18n.js';
+import { i18n } from './i18n.js';
 // Kleine Liste bekannter Cookie-Namen. Zuordnung nur über den Namen – im Bericht als
 // „bekannt als …“ gekennzeichnet, nicht als Gewissheit. Unbekannte bleiben unklassifiziert.
 const DB = [
   // Einwilligung speichern (notwendig, damit die Seite deine Wahl kennt)
-  [/^euconsent(-v2)?$/, 'Einwilligung', L('TCF-Einwilligungs-String (speichert deine Wahl)', 'TCF consent string (stores your choice)')],
-  [/^(OptanonConsent|OptanonAlertBoxClosed)$/, 'Einwilligung', L('OneTrust: speichert deine Wahl', 'OneTrust: stores your choice')],
-  [/^CookieConsent$/, 'Einwilligung', L('Cookiebot: speichert deine Wahl', 'Cookiebot: stores your choice')],
-  [/^(consentUUID|consentDate|_sp_v1_.*|_sp_su|_sp_enable_dfp_personalized_ads)$/, 'Einwilligung', L('Sourcepoint: speichert deine Wahl', 'Sourcepoint: stores your choice')],
-  [/^(uc_.*|_uc_.*)$/, 'Einwilligung', L('Usercentrics: speichert deine Wahl', 'Usercentrics: stores your choice')],
-  [/^(didomi_token|euconsent_didomi)$/, 'Einwilligung', L('Didomi: speichert deine Wahl', 'Didomi: stores your choice')],
-  [/^(__cmpconsent.*|__cmpcc.*|__cmpcvc.*|__cmpccx.*)$/, 'Einwilligung', L('consentmanager: speichert deine Wahl', 'consentmanager: stores your choice')],
-  [/^(cookieyes-consent|cookielawinfo-.*|cmplz_.*|borlabs-cookie|BorlabsCookie)$/, 'Einwilligung', L('Cookie-Banner-Plugin: speichert deine Wahl', 'Cookie banner plugin: stores your choice')],
-  [/^(addtl_consent|gdpr|gdpr_consent|cookie_consent|cookieconsent_status)$/, 'Einwilligung', L('speichert deine Wahl', 'stores your choice')],
+  [/^euconsent(-v2)?$/, 'Einwilligung', i18n('tcfConsentStringStoresYour')],
+  [/^(OptanonConsent|OptanonAlertBoxClosed)$/, 'Einwilligung', i18n('onetrustStoresYourChoice')],
+  [/^CookieConsent$/, 'Einwilligung', i18n('cookiebotStoresYourChoice')],
+  [/^(consentUUID|consentDate|_sp_v1_.*|_sp_su|_sp_enable_dfp_personalized_ads)$/, 'Einwilligung', i18n('sourcepointStoresYourChoice')],
+  [/^(uc_.*|_uc_.*)$/, 'Einwilligung', i18n('usercentricsStoresYourChoice')],
+  [/^(didomi_token|euconsent_didomi)$/, 'Einwilligung', i18n('didomiStoresYourChoice')],
+  [/^(__cmpconsent.*|__cmpcc.*|__cmpcvc.*|__cmpccx.*)$/, 'Einwilligung', i18n('consentmanagerStoresYourChoice')],
+  [/^(cookieyes-consent|cookielawinfo-.*|cmplz_.*|borlabs-cookie|BorlabsCookie)$/, 'Einwilligung', i18n('cookieBannerPluginStoresYour')],
+  [/^(addtl_consent|gdpr|gdpr_consent|cookie_consent|cookieconsent_status)$/, 'Einwilligung', i18n('storesYourChoice')],
   // Statistik / Analyse
   [/^(_ga|_ga_.*|_gid|_gat.*|__utm.)$/, 'Analyse', 'Google Analytics'],
   [/^(_pk_.*|MATOMO_SESSID)$/, 'Analyse', 'Matomo'],
@@ -19,12 +19,12 @@ const DB = [
   [/^(_clck|_clsk|CLID|MUID)$/, 'Analyse', 'Microsoft Clarity / Bing'],
   [/^(s_cc|s_sq|s_vi|s_fid|AMCV_.*|AMCVS_.*|demdex|dextp)$/, 'Analyse', 'Adobe Analytics'],
   [/^(wt3_.*|wteid_.*|wt_.*)$/, 'Analyse', 'Mapp/Webtrekk'],
-  [/^(ioam.*|i00)$/, 'Analyse', L('INFOnline (Reichweitenmessung)', 'INFOnline (audience measurement)')],
+  [/^(ioam.*|i00)$/, 'Analyse', i18n('infonlineAudienceMeasurement')],
   [/^(_chartbeat.*|_cb|_cb_svref)$/, 'Analyse', 'Chartbeat'],
   // Werbung / Tracking (mehrdeutige Namen nur zusammen mit der Domain des Anbieters)
   [/^(_gcl_.*|__gads|__gpi|__eoi)$/, 'Werbung', 'Google Ads'],
   [/^(IDE|DSID|test_cookie|ar_debug)$/, 'Werbung', 'Google DoubleClick', /doubleclick\.net$/],
-  [/^(NID|AEC|1P_JAR|SOCS)$/, 'Werbung', L('Google (u. a. Werbung)', 'Google (incl. advertising)'), /google\.[a-z.]+$/],
+  [/^(NID|AEC|1P_JAR|SOCS)$/, 'Werbung', i18n('googleInclAdvertising'), /google\.[a-z.]+$/],
   [/^(_fbp|_fbc)$/, 'Werbung', 'Meta (Facebook)'],
   [/^(fr|datr|sb)$/, 'Werbung', 'Meta (Facebook)', /facebook\.com$/],
   [/^(_uetsid|_uetvid)$/, 'Werbung', 'Microsoft Advertising'],
@@ -45,9 +45,9 @@ const DB = [
   [/^(tuuid|tuuid_lu|c)$/, 'Werbung', 'Bidswitch', /bidswitch\.net$/],
   [/^(A3|IDSYNC|B)$/, 'Werbung', 'Yahoo', /yahoo\.com$/],
   [/^(_cc_id|panoramaId.*)$/, 'Werbung', 'Lotame / Panorama ID'],
-  [/^(id5.*|ID5.*)$/, 'Werbung', L('ID5 (ID-Abgleich)', 'ID5 (ID matching)')],
+  [/^(id5.*|ID5.*)$/, 'Werbung', i18n('id5IdMatching')],
   [/^(_lr_.*)$/, 'Werbung', 'LiveRamp'],
-  [/^(_sharedid|_pubcid|__uid2_.*)$/, 'Werbung', L('Werbe-ID (Prebid/UID2)', 'Advertising ID (Prebid/UID2)')],
+  [/^(_sharedid|_pubcid|__uid2_.*)$/, 'Werbung', i18n('advertisingIdPrebidUid2')],
 ];
 
 export function classifyCookie(name, domain = '') {

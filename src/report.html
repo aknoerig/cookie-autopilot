@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Cookie-Bericht – Cookie Autopilot</title>
+  <title>Cookie report – Cookie Autopilot</title>
   <link rel="icon" href="icons/icon32.png" />
   <link rel="stylesheet" href="report.css" />
 </head>
@@ -10,10 +10,10 @@
   <header>
     <img src="icons/icon48.png" alt="" width="36" height="36" />
     <div>
-      <h1><span data-en="Cookie report for">Cookie-Bericht für</span> <span id="site">…</span></h1>
+      <h1><span data-i18n="reportHeading"></span> <span id="site">…</span></h1>
       <p id="meta" class="muted"></p>
     </div>
-    <button id="refresh" data-en="Check again">Neu prüfen</button>
+    <button id="refresh" data-i18n="reportRefresh"></button>
   </header>
 
   <main>
@@ -22,33 +22,28 @@
     <section class="cards" id="cards"></section>
 
     <section id="tcf-box" class="panel" hidden>
-      <h2 data-en="What the site stored as consent">Was die Seite als Einwilligung gespeichert hat</h2>
-      <p class="muted" data-en="According to the standardised consent signal (IAB TCF) that the site passes on to advertising partners.">Laut dem standardisierten Einwilligungs-Signal (IAB TCF), das die Seite an Werbepartner weitergibt.</p>
+      <h2 data-i18n="reportTcfHeading"></h2>
+      <p class="muted" data-i18n="reportTcfIntro"></p>
       <div id="tcf"></div>
     </section>
     <section id="no-tcf" class="panel" hidden>
-      <h2 data-en="Consent signal">Einwilligungs-Signal</h2>
-      <p class="muted" data-en="This site provides no TCF signal. You can only see what is stored from the cookies below.">Diese Seite stellt kein TCF-Signal bereit. Was gespeichert ist, siehst du nur an den Cookies unten.</p>
+      <h2 data-i18n="reportNoTcfHeading"></h2>
+      <p class="muted" data-i18n="reportNoTcfText"></p>
     </section>
 
     <section class="panel">
       <div class="table-head">
-        <h2 data-en="Stored cookies">Gespeicherte Cookies</h2>
-        <label><input type="checkbox" id="only-changed" /> <span data-en="only new/changed since your answer">nur neue/geänderte seit deiner Antwort</span></label>
-        <label><input type="checkbox" id="only-third" /> <span data-en="third parties only">nur Drittanbieter</span></label>
+        <h2 data-i18n="reportCookiesHeading"></h2>
+        <label><input type="checkbox" id="only-changed" /> <span data-i18n="reportOnlyChanged"></span></label>
+        <label><input type="checkbox" id="only-third" /> <span data-i18n="reportOnlyThirdParty"></span></label>
       </div>
       <table>
         <thead>
-          <tr><th>Name</th><th>Domain</th><th data-en="Known as">Bekannt als</th><th data-en="Expires">Läuft ab</th><th data-en="Size">Größe</th><th data-en="Properties">Eigenschaften</th></tr>
+          <tr><th data-i18n="reportColName"></th><th data-i18n="reportColDomain"></th><th data-i18n="reportColKnownAs"></th><th data-i18n="reportColExpires"></th><th data-i18n="reportColSize"></th><th data-i18n="reportColProperties"></th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
-      <p class="muted small" data-en="Covers cookies of the site and of all domains it loaded in this tab. Third-party cookies can also come from other sites – hence the “new”/“changed” marks since your answer. “Known as” is based only on the cookie name (and sometimes the domain), not on an analysis of its content. Local Storage and similar storage are not included.">
-        Erfasst werden Cookies der Seite und aller Domains, die sie in diesem Tab geladen hat. Drittanbieter-Cookies
-        können auch von anderen Seiten stammen – deshalb die Markierung „neu“/„geändert“ seit deiner Antwort.
-        „Bekannt als“ beruht nur auf dem Cookie-Namen (und ggf. der Domain), nicht auf einer Analyse des Inhalts.
-        Local Storage und ähnliche Speicher sind nicht enthalten.
-      </p>
+      <p class="muted small" data-i18n="reportFootnote"></p>
     </section>
   </main>
   <script src="report.js"></script>

@@ -1,13 +1,14 @@
 {
   "name": "cookie-autopilot",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Chrome-Extension (MV3), die Cookie-Banner nach deiner Vorliebe beantwortet – mit Countdown und Toast.",
+  "description": "Chrome extension (MV3) that answers cookie banners the way you prefer, with a countdown and a short note.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "update": "npm install @duckduckgo/autoconsent@latest && npm run build"
+    "update": "npm install @duckduckgo/autoconsent@latest && npm run build",
+    "release": "node build.mjs --release"
   },
   "dependencies": {
     "@duckduckgo/autoconsent": "^18.21.0",
@@ -15,5 +16,6 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
-  }
+  },
+  "license": "MIT"
 }

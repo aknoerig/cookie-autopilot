@@ -1,4 +1,4 @@
-import { L, LOCALE, localizePage } from './i18n.js';
+import { i18n, LOCALE, localizePage } from './i18n.js';
 import { prettyCmp } from './shared.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,45 +8,45 @@ const tabId = Number(new URLSearchParams(location.search).get('tab'));
 localizePage();
 
 const PURPOSES = {
-  1: L('Informationen auf dem Gerät speichern/abrufen', 'Store and/or access information on a device'),
-  2: L('Einfache Werbung', 'Use limited data to select advertising'),
-  3: L('Profile für personalisierte Werbung', 'Create profiles for personalised advertising'),
-  4: L('Personalisierte Werbung anzeigen', 'Use profiles to select personalised advertising'),
-  5: L('Profile für personalisierte Inhalte', 'Create profiles to personalise content'),
-  6: L('Personalisierte Inhalte anzeigen', 'Use profiles to select personalised content'),
-  7: L('Werbe-Leistung messen', 'Measure advertising performance'),
-  8: L('Inhalte-Leistung messen', 'Measure content performance'),
-  9: L('Zielgruppen-Statistik', 'Understand audiences through statistics'),
-  10: L('Produkte entwickeln und verbessern', 'Develop and improve services'),
-  11: L('Begrenzte Daten für Inhalte', 'Use limited data to select content'),
+  1: i18n('tcfPurpose1'),
+  2: i18n('tcfPurpose2'),
+  3: i18n('tcfPurpose3'),
+  4: i18n('tcfPurpose4'),
+  5: i18n('tcfPurpose5'),
+  6: i18n('tcfPurpose6'),
+  7: i18n('tcfPurpose7'),
+  8: i18n('tcfPurpose8'),
+  9: i18n('tcfPurpose9'),
+  10: i18n('tcfPurpose10'),
+  11: i18n('tcfPurpose11'),
 };
 
 // Interne Werte (auch CSS-Klassen) → Anzeige
-const CATEGORY = { Einwilligung: L('Einwilligung', 'Consent'), Analyse: L('Analyse', 'Analytics'), Werbung: L('Werbung', 'Advertising') };
-const CHANGE = { neu: L('neu', 'new'), geändert: L('geändert', 'changed') };
+const CATEGORY = { Einwilligung: i18n('consent'), Analyse: i18n('analytics'), Werbung: i18n('advertising') };
+const CHANGE = { new: i18n('new'), changed: i18n('changed') };
 
 const STATUS_TEXT = {
   done: (s) =>
-    `${s.mode === 'accept' ? L('Akzeptiert', 'Accepted') : L('Abgelehnt (nur Essenzielle)', 'Rejected (essential only)')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
-  hidden: (s) => `${L('Ausgeblendet, nicht beantwortet', 'Hidden, not answered')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
-  failed: (s) => `${L('Antwort fehlgeschlagen', 'Answer failed')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
-  needsUser: (s) => `${L('Dir überlassen', 'Left to you')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
-  cancelled: (s) => `${L('Von dir abgebrochen', 'Cancelled by you')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
-  counting: () => L('Countdown lief noch', 'Countdown was still running'),
-  paused: () => L('Plugin auf dieser Seite pausiert', 'Plugin paused on this site'),
+    `${s.mode === 'accept' ? i18n('accepted') : i18n('rejectedEssentialOnly')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
+  hidden: (s) => `${i18n('hiddenNotAnswered')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
+  failed: (s) => `${i18n('answerFailed')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
+  needsUser: (s) => `${i18n('leftToYou')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
+  cancelled: (s) => `${i18n('cancelledByYou')} · ${s.cmpLabel || prettyCmp(s.cmp)}`,
+  counting: () => i18n('countdownWasStillRunning'),
+  paused: () => i18n('pluginPausedOnThisSite'),
 };
 
 function fmtExpiry(sec) {
-  if (sec === null) return L('Sitzungsende', 'end of session');
-  if (sec <= 0) return L('abgelaufen', 'expired');
+  if (sec === null) return i18n('endOfSession');
+  if (sec <= 0) return i18n('expired');
   const h = sec / 3600;
-  if (h < 1) return `in ${Math.max(1, Math.round(sec / 60))} ${L('Min.', 'min')}`;
-  if (h < 48) return `in ${Math.round(h)} ${L('Std.', 'h')}`;
+  if (h < 1) return i18n('expiresInMinutes', [Math.max(1, Math.round(sec / 60))]);
+  if (h < 48) return i18n('expiresInHours', [Math.round(h)]);
   const d = h / 24;
-  if (d < 60) return `in ${Math.round(d)} ${L('Tagen', 'days')}`;
+  if (d < 60) return i18n('expiresInDays', [Math.round(d)]);
   const m = d / 30.4;
-  if (m < 24) return `in ${Math.round(m)} ${L('Monaten', 'months')}`;
-  return `in ${Math.round(d / 365)} ${L('Jahren', 'years')}`;
+  if (m < 24) return i18n('expiresInMonths', [Math.round(m)]);
+  return i18n('expiresInYears', [Math.round(d / 365)]);
 }
 
 function card(n, label, cls = '') {
@@ -66,31 +66,31 @@ async function load() {
   $('refresh').disabled = false;
   if (!report || report.error) {
     $('error').hidden = false;
-    $('error').textContent = report?.error || L('Der Tab ist nicht mehr offen.', 'The tab is no longer open.');
+    $('error').textContent = report?.error || i18n('theTabIsNoLonger');
     return;
   }
   $('error').hidden = true;
   $('site').textContent = report.topSite;
-  document.title = `${L('Cookie-Bericht', 'Cookie report')} – ${report.topSite}`;
+  document.title = `${i18n('cookieReport')} – ${report.topSite}`;
   $('meta').textContent =
-    `${L('Stand', 'As of')} ${new Date().toLocaleTimeString(LOCALE)}` +
+    `${i18n('asOf')} ${new Date().toLocaleTimeString(LOCALE)}` +
     (report.beforeAt
-      ? ` · ${L('Vergleich mit dem Zustand vor deiner Antwort', 'compared with the state before your answer')} (${new Date(report.beforeAt).toLocaleTimeString(LOCALE)})`
-      : ` · ${L('kein Vorher-Zustand (das Plugin hat auf dieser Seite nichts geklickt)', 'no before state (the plugin clicked nothing on this site)')}`);
+      ? ` · ${i18n('comparedWithTheStateBefore')} (${new Date(report.beforeAt).toLocaleTimeString(LOCALE)})`
+      : ` · ${i18n('noBeforeStateThePlugin')}`);
 
   const s = report.summary;
   const st = report.status;
   const cards = $('cards');
   cards.replaceChildren(
     card(
-      st && STATUS_TEXT[st.state] ? STATUS_TEXT[st.state](st) : L('Kein Banner beantwortet', 'No banner answered'),
-      L('Was das Plugin getan hat', 'What the plugin did'),
+      st && STATUS_TEXT[st.state] ? STATUS_TEXT[st.state](st) : i18n('noBannerAnswered'),
+      i18n('whatThePluginDid'),
       'status',
     ),
-    card(s.total, L(`Cookies gesamt (${s.firstParty} eigene, ${s.thirdParty} Drittanbieter)`, `cookies in total (${s.firstParty} first party, ${s.thirdParty} third party)`)),
-    card(report.beforeAt ? s.changed : '–', L('neu/geändert seit deiner Antwort', 'new/changed since your answer'), s.changed ? 'warn' : ''),
-    card(s.advertising, L('bekannte Werbe-Cookies', 'known advertising cookies'), s.advertising ? 'warn' : ''),
-    card(s.analytics, L('bekannte Analyse-Cookies', 'known analytics cookies'), s.analytics ? 'warn' : ''),
+    card(s.total, i18n('cookiesInTotalFirstParty', [s.firstParty, s.thirdParty])),
+    card(report.beforeAt ? s.changed : '–', i18n('newChangedSinceYourAnswer'), s.changed ? 'warn' : ''),
+    card(s.advertising, i18n('knownAdvertisingCookies'), s.advertising ? 'warn' : ''),
+    card(s.analytics, i18n('knownAnalyticsCookies'), s.analytics ? 'warn' : ''),
   );
 
   renderTcf(report.tcf);
@@ -107,9 +107,9 @@ function renderTcf(tcf) {
   const nCons = tcf.purposeConsents.length;
   summary.innerHTML = `<b></b>`;
   summary.querySelector('b').textContent =
-    (nCons === 0 ? L('Keine Einwilligung in Zwecke', 'No consent to any purpose') : L(`Einwilligung in ${nCons} von 11 Zwecken`, `Consent to ${nCons} of 11 purposes`)) +
-    ` · ${tcf.vendorConsents} ${L('Anbieter mit Einwilligung', 'vendors with consent')}` +
-    ` · ${tcf.vendorLI} ${L('Anbieter berufen sich auf „berechtigtes Interesse“', 'vendors rely on “legitimate interest”')}`;
+    (nCons === 0 ? i18n('noConsentToAnyPurpose') : i18n('consentToOf11Purposes', [nCons])) +
+    ` · ${tcf.vendorConsents} ${i18n('vendorsWithConsent')}` +
+    ` · ${tcf.vendorLI} ${i18n('vendorsRelyOnLegitimateInterest')}`;
   box.appendChild(summary);
   const grid = document.createElement('div');
   grid.className = 'tcf-grid';
@@ -121,7 +121,7 @@ function renderTcf(tcf) {
     const c = tcf.purposeConsents.includes(Number(id));
     const li = tcf.purposeLI.includes(Number(id));
     v.className = c ? 'yes' : li ? 'li' : 'no';
-    v.textContent = c ? L('eingewilligt', 'consented') : li ? L('berechtigtes Interesse', 'legitimate interest') : L('nein', 'no');
+    v.textContent = c ? i18n('consented') : li ? i18n('legitimateInterest') : i18n('no');
     row.append(n, v);
     grid.appendChild(row);
   }
@@ -129,10 +129,7 @@ function renderTcf(tcf) {
   if (tcf.eventStatus === 'cmpuishown') {
     const p = document.createElement('p');
     p.className = 'muted';
-    p.textContent = L(
-      'Hinweis: Das Banner ist laut Signal noch offen, die Auswahl ist also noch nicht gespeichert.',
-      'Note: according to the signal the banner is still open, so the choice has not been saved yet.',
-    );
+    p.textContent = i18n('noteAccordingToTheSignal');
     box.appendChild(p);
   }
 }
@@ -146,7 +143,7 @@ function renderRows() {
   for (const r of report.rows) {
     if (onlyChanged && !r.change) continue;
     if (onlyThird && r.firstParty) continue;
-    const group = r.firstParty ? `${L('Diese Seite', 'This site')} (${report.topSite})` : `${L('Drittanbieter', 'Third party')}: ${r.site}`;
+    const group = r.firstParty ? `${i18n('thisSite')} (${report.topSite})` : `${i18n('thirdParty')}: ${r.site}`;
     if (group !== lastGroup) {
       const g = document.createElement('tr');
       g.className = 'group';
@@ -178,13 +175,13 @@ function renderRows() {
     if (r.expires) cells[3].title = new Date(r.expires * 1000).toLocaleString(LOCALE);
     cells[4].textContent = `${r.size} B`;
     cells[5].className = 'flags';
-    cells[5].textContent = [r.secure && 'Secure', r.httpOnly && 'HttpOnly', r.sameSite && r.sameSite !== 'unspecified' && `SameSite=${r.sameSite}`, r.partitioned && L('partitioniert', 'partitioned')].filter(Boolean).join(' · ');
+    cells[5].textContent = [r.secure && 'Secure', r.httpOnly && 'HttpOnly', r.sameSite && r.sameSite !== 'unspecified' && `SameSite=${r.sameSite}`, r.partitioned && i18n('partitioned')].filter(Boolean).join(' · ');
     tr.append(...cells);
     tbody.appendChild(tr);
   }
   if (!tbody.children.length) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td colspan="6" class="muted">${L('Keine Cookies für diese Auswahl.', 'No cookies for this selection.')}</td>`;
+    tr.innerHTML = `<td colspan="6" class="muted">${i18n('noCookiesForThisSelection')}</td>`;
     tbody.appendChild(tr);
   }
 }
