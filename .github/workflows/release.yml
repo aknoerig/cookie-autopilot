@@ -1,0 +1,46 @@
+# Publishes a GitHub Release when a version tag (v1.2.3) is pushed:
+# builds the extension, packs release/cookie-autopilot-<version>.zip and attaches it.
+# Release notes come from .github/release-notes/<tag>.md, or are generated from commits if that file is missing.
+#
+#   git tag v1.2.0 && git push origin v1.2.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check that the tag matches the manifest version
+        run: |
+          version=$(node -p "require('./src/manifest.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run check-i18n
+      - run: npm run release
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$GITHUB_REF_NAME" "release/cookie-autopilot-$VERSION.zip" \
+            --title "Cookie Autopilot $VERSION" --verify-tag "$@"
