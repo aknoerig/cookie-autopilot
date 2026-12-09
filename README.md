@@ -78,6 +78,7 @@ CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())"
 CHROME=… node run.mjs accept,reject @eu @us               # Listen aus lists.mjs: @de (Standard), @eu, @us
 CHROME=… node run.mjs reject,accept spiegel.de heise.de   # beliebige Seiten
 CHROME=… REPEAT=2 node run.mjs accept otto.de             # mehrfach
+CHROME=… PARALLEL=8 COUNTDOWN=1000 node run.mjs @eu   # 8 Browser gleichzeitig (Standard 4), mit Countdown (Standard 0)
 ```
 
 Pro Seite: was das Plugin getan hat (Status wie im Popup), ob das Banner nach dem Neuladen wiederkommt, das TCF-Signal, ein Protokoll der Erkennung und Screenshots – alles in `test/real/out/` (`results.json`). `CHROME` muss auf das volle Chromium zeigen; die abgespeckte Headless-Shell von Playwright lädt keine Erweiterungen. Seiten mit Bot-Schutz (z. B. amazon, ebay, kicker, mobile.de) zeigen dem automatisierten Browser nur eine Sperrseite – die lassen sich so nicht testen, dort hilft nur ein Blick im normalen Chrome.

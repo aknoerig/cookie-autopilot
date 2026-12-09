@@ -63,7 +63,7 @@ async function tcf(page) {
 }
 
 async function runOne(domain, mode, tag = '') {
-  const profile = join(tmpdir(), `ccb-real-${domain}-${mode}-${Date.now()}`);
+  const profile = join(tmpdir(), `ccb-real-${domain}-${mode}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   const ctx = await chromium.launchPersistentContext(profile, {
     headless: true,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--lang=de-DE', '--accept-lang=de-DE,de', ...(process.env.EXTRA_ARGS ? process.env.EXTRA_ARGS.split('|') : [])],
@@ -75,7 +75,11 @@ async function runOne(domain, mode, tag = '') {
   try {
     let [sw] = ctx.serviceWorkers();
     if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 10000 });
-    await sw.evaluate(async (mode) => chrome.storage.sync.set({ settings: { enabled: true, mode, countdownMs: 1000, toasts: true, pausedSites: [], debug: true } }), mode);
+    const countdownMs = Number(process.env.COUNTDOWN ?? 0); // Standard 0 = ohne Countdown, schneller
+    await sw.evaluate(
+      async ([mode, countdownMs]) => chrome.storage.sync.set({ settings: { enabled: true, mode, countdownMs, toasts: true, pausedSites: [], debug: true } }),
+      [mode, countdownMs],
+    );
     const page = await ctx.newPage();
     const t0 = Date.now();
     r.log = [];
@@ -96,7 +100,7 @@ async function runOne(domain, mode, tag = '') {
     // Kommt das Banner nach dem Neuladen wieder? (= Antwort nicht gespeichert)
     if (r.status?.state === 'done') {
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-      await sleep(9000);
+      await sleep(6000);
       r.afterReload = await tabStatus(sw).catch(() => null);
       await page.screenshot({ path: join(out, `${domain}-${mode}${tag}-reload.png`) }).catch(() => {});
     }
@@ -109,16 +113,25 @@ async function runOne(domain, mode, tag = '') {
   return r;
 }
 
-const results = [];
 const repeat = Number(process.env.REPEAT || 1);
-for (const d of domains) {
-  for (let i = 0; i < repeat; i++) for (const m of modes) {
+// Mehrere Browser gleichzeitig (PARALLEL, Standard 4); jede Seite bekommt weiter ein eigenes Profil
+const PARALLEL = Math.max(1, Number(process.env.PARALLEL || 4));
+const jobs = [];
+for (const d of domains) for (let i = 0; i < repeat; i++) for (const m of modes) jobs.push({ d, m, i });
+const results = new Array(jobs.length);
+let next = 0;
+async function worker() {
+  while (next < jobs.length) {
+    const k = next++;
+    const { d, m, i } = jobs[k];
     const r = await runOne(d, m, repeat > 1 ? `-${i + 1}` : '');
     r.run = i + 1;
-    results.push(r);
+    results[k] = r;
     const s = r.status;
     console.log(`${d} [${m}] ${s ? `${s.state} · ${s.cmp || ''} · ${s.detail || ''}` : r.error || r.loadError || 'kein Banner erkannt'}${r.afterReload ? ` · nach Neuladen: ${r.afterReload.state}` : ''}`);
-    writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
+    writeFileSync(join(out, 'results.json'), JSON.stringify(results.filter(Boolean), null, 2));
   }
 }
-console.log(`Fertig: ${join(out, 'results.json')}`);
+const started = Date.now();
+await Promise.all(Array.from({ length: Math.min(PARALLEL, jobs.length) }, worker));
+console.log(`Fertig in ${Math.round((Date.now() - started) / 1000)} s: ${join(out, 'results.json')}`);
