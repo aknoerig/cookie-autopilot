@@ -453,7 +453,7 @@ function makePlan(cmp, mode) {
 // Knöpfe wie „Ablehnen & abonnieren“ oder „Mit Contentpass einloggen“ klicken wir nie
 // de/en/fr/it/es/pl: Abo, bezahlen, anmelden („płacić“ fehlt bewusst: „Nie chcę płacić“ heißt „will nicht zahlen“)
 const PAYMENT_RE =
-  /abonn|abbona|\babo\b|subscri|suscri|subskryp|abonament|contentpass|kaufen|bezahl|\bpay\b|\bpur\b|zapłac|płacę|einlogg|anmelden|login|log in|sign in|se connecter|connexion|inicia sesión|iniciar sesión|\baccedi\b|zaloguj/i;
+  /abonn|abbona|\babo\b|subscri|purchase|\bbuy\b|acheter|comprar|acquist|suscri|subskryp|abonament|contentpass|kaufen|bezahl|\bpay\b|\bpur\b|zapłac|płacę|einlogg|anmelden|login|log in|sign in|se connecter|connexion|inicia sesión|iniciar sesión|\baccedi\b|zaloguj/i;
 function leadsToPayment(el) {
   return PAYMENT_RE.test(labelOf(el));
 }
@@ -535,6 +535,19 @@ function overlayOf(el) {
   return null;
 }
 
+// Banner, dessen CMP autoconsent zwar erkennt, aber nie als „offen“ meldet (z. B. Didomi in eigener
+// Oberfläche auf leboncoin.fr): genau ein passender Knopf in einem Overlay mit Cookie-Text
+const CONSENT_TEXT = /cookie|traceur|tracker|tracking|consent|consenso|einwillig|zgod|partenaires|partners|partner/i;
+function findConsentButton(want) {
+  const hits = collectButtons([document.documentElement]).filter((b) => {
+    if (b.kind !== want || leadsToPayment(b.el)) return false;
+    const box = overlayOf(b.el);
+    return box && CONSENT_TEXT.test(box.innerText || '');
+  });
+  const labels = new Set(hits.map((h) => labelOf(h.el).toLowerCase()));
+  return labels.size === 1 ? hits[0].el : null;
+}
+
 function findPayWall() {
   const buttons = collectButtons([document.documentElement]);
   for (const b of buttons) {
@@ -564,7 +577,13 @@ async function watchPayWall() {
     } catch {}
     if (!settings.enabled || !cfgEnabled) continue;
     const hit = findPayWall();
-    if (!hit) continue;
+    if (!hit) {
+      const btn = findConsentButton(settings.mode === 'accept' ? 'accept' : 'reject');
+      if (!btn) continue;
+      phase = 'counting';
+      const verb = settings.mode === 'accept' ? L('Akzeptieren', 'Accept') : L('Ablehnen', 'Reject');
+      return startPlan(consent.foundCmp?.name || 'HEURISTIC', { target: btn, title: `${verb}: ${q(labelOf(btn))}`, run: () => heuristicClick(btn) });
+    }
     phase = 'counting';
     if (settings.mode === 'accept') {
       const accept = hit.accept;
