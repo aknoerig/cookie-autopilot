@@ -1,22 +1,26 @@
 // Testlauf auf echten Seiten: lädt dist/ in Chromium (Playwright), je Seite und Modus ein frisches Profil.
-// Aufruf: node run.mjs [modus=reject,accept] [domain ...]
+// Aufruf: node run.mjs [modus=reject,accept] [domain ... | @liste ...]   (Listen: lists.mjs, Standard @de)
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LISTS } from './lists.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ext = resolve(here, '../../dist');
 const out = join(here, 'out');
 mkdirSync(out, { recursive: true });
 
-const DEFAULT = ['amazon.de', 'bild.de', 'google.de', 'kleinanzeigen.de', 't-online.de', 'idealo.de', 'otto.de', 'ardmediathek.de',
-  'chefkoch.de', 'ebay.de', 'rewe.de', 'bahn.de', 'tagesschau.de', 'tripadvisor.de', 'wetteronline.de', 'kicker.de', 'mobile.de',
-  'zalando.de', 'berlin.de', 'n-tv.de', 'immobilienscout24.de', 'mediamarkt.de', 'zdf.de', 'chip.de', 'dm.de'];
 const args = process.argv.slice(2);
-const modes = (args[0] && !args[0].includes('.') ? args.shift() : 'reject,accept').split(',');
-const domains = args.length ? args : DEFAULT;
+// Listen in lists.mjs; @name nimmt eine ganze Liste, z. B. node run.mjs accept,reject @eu @us
+const modes = (args[0] && /^(accept|reject)(,(accept|reject))*$/.test(args[0]) ? args.shift() : 'reject,accept').split(',');
+const domains = (args.length ? args : ['@de']).flatMap((a) => {
+  if (!a.startsWith('@')) return [a];
+  const list = LISTS[a.slice(1)];
+  if (!list) throw new Error(`Unbekannte Liste ${a} (vorhanden: ${Object.keys(LISTS).map((k) => '@' + k).join(', ')})`);
+  return list;
+});
 const TERMINAL = new Set(['done', 'hidden', 'failed', 'needsUser', 'cancelled']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
