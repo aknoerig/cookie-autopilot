@@ -394,8 +394,9 @@ async function execute(plan, { keepLog = false } = {}) {
   }
 }
 
-function finishDone(cmpName, isCosmetic, { title, deferMs } = {}) {
-  phase = 'handled';
+// announce: only report in advance (with deferMs), the run goes on
+function finishDone(cmpName, isCosmetic, { title, deferMs, announce = false } = {}) {
+  if (!announce) phase = 'handled';
   const clicks = clickLog.length
     ? `${i18n('clicked')}: ${formatClicks(clickLog)}`
     : i18n('answeredThroughTheBannerS');
@@ -922,12 +923,24 @@ async function heuristicClick(el) {
   const box = overlayOf(el);
   // If the click leads to a separate settings page (e.g. kleinanzeigen.de/gdpr), continue there
   if (settings.mode === 'reject') rememberContinuation(cmpName, labelOf(el));
+  // Some pages reload right after the answer is saved (joyn.de), which ends this script before it
+  // can report. So every click announces success in advance (shown after the reload); the
+  // announcement is withdrawn as soon as this script reports by itself.
+  const announce = () => finishDone(cmpName, false, { deferMs: 8000, announce: true }); // > the longest wait below
+  const report = (ok) => {
+    send({ type: 'ccb:cancelDeferred' });
+    ok ? finishDone(cmpName, false) : finishFailed(cmpName);
+  };
   el.click();
+  announce();
   await sleep(1200);
   forgetContinuation();
   // "Reject" opens a second layer "pay or accept after all" (e.g. wp.pl)
   const wall = settings.mode === 'reject' && findPayWall();
-  if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
+  if (wall) {
+    send({ type: 'ccb:cancelDeferred' });
+    return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
+  }
   // "Reject or settings" opens a second layer in the same banner with the actual reject button
   // (joyn.de: "Ablehnen oder Einstellungen" → "Einwilligungen ablehnen wie ausgewählt"). Only an
   // unambiguous reject button that has not been clicked yet; at most two more layers.
@@ -940,14 +953,14 @@ async function heuristicClick(el) {
     if (!next || next === 'gone') break;
     clicked.add(labelOf(next).toLowerCase());
     next.click();
+    announce();
     last = next;
     await sleep(1200);
   }
   // Done once the clicked button is gone and the banner no longer offers consent buttons
   // (the button alone is not enough: joyn.de replaces it with the next layer's buttons)
   const stillAsks = boxOpen() && collectButtons([box]).some((b) => b.kind === 'accept' || b.kind === 'reject');
-  if ((!last.isConnected || !isVisible(last)) && !stillAsks) finishDone(cmpName, false);
-  else finishFailed(cmpName);
+  report((!last.isConnected || !isVisible(last)) && !stillAsks);
 }
 
 // The one button of a kind (by label) among the visible buttons under roots, or null if there
@@ -989,6 +1002,7 @@ async function watchContinuation() {
   if (!cont) return;
   forgetContinuation();
   if (Date.now() - cont.at > 20000 || cont.host !== location.hostname) return;
+  send({ type: 'ccb:cancelDeferred' }); // the click's advance report: this page reports by itself
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await seen;
   await settingsReady;

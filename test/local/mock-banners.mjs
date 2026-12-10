@@ -2,6 +2,7 @@
 // - shadow-two-layer (joyn.de): a banner deep in nested shadow roots (open and closed), with
 //   <button><slot></slot></button> buttons, shown late; "Ablehnen oder Einstellungen" opens a
 //   second layer (after a delay, with a text link "ablehnen" as well) whose "Einwilligungen ablehnen wie ausgewählt" has to be clicked as well.
+// - shadow-reload: the same, but the page reloads right after the answer (joyn.de does).
 // - hidden-frame (bergfex.de): a Sourcepoint-like message iframe that is loaded hidden and shown
 //   only later; nothing may be clicked (and no countdown run) before it is shown.
 // Usage (needs Playwright from test/real): node test/local/mock-banners.mjs
@@ -42,6 +43,7 @@ const SHADOW_PAGE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
         window.clicks.push(label);
         // the second layer takes a while (joyn.de loads its vendor list first)
         if (/Ablehnen oder Einstellungen/.test(label)) { this.layer = 0; this.render(); setTimeout(() => { this.layer = 2; this.render(); }, 2500); }
+        else if (location.search.includes('reload=1')) { localStorage.answered = label; location.reload(); } // like joyn.de
         else document.querySelector('x-banner').remove();
       });
     }
@@ -60,7 +62,8 @@ const SHADOW_PAGE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
         '<dialog open style="padding:0;border:0"><div style="position:fixed;right:0;top:0;bottom:0;width:420px;padding:20px;background:#fff;border-left:2px solid #333"><x-dialog></x-dialog></div></dialog>';
     }
   });
-  setTimeout(() => document.body.prepend(document.createElement('x-banner')), 6000); // late, like joyn.de
+  if (localStorage.answered) window.clicks.push('(after reload) ' + localStorage.answered);
+  else setTimeout(() => document.body.prepend(document.createElement('x-banner')), 6000); // late, like joyn.de
 </script></body></html>`;
 
 // Top page: the message container stays display:none until SHOW_AFTER ms
@@ -148,6 +151,9 @@ const hiddenOk = (r, st) =>
 const results = [
   await run('shadow-two-layer', '/shadow', 'reject', (r, st) =>
     st?.state === 'done' && r.clicks.join(' | ') === 'Ablehnen oder Einstellungen | Einwilligungen ablehnen wie ausgewählt'),
+  // the page reloads right after the answer: the report must survive that
+  await run('shadow-reload', '/shadow?reload=1', 'reject', (r, st) =>
+    st?.state === 'done' && /Einwilligungen ablehnen wie ausgewählt/.test(st.detail || '') && r.clicks.join() === '(after reload) Einwilligungen ablehnen wie ausgewählt'),
   await run('shadow-two-layer', '/shadow', 'accept', (r, st) => st?.state === 'done' && r.clicks.join(' | ') === 'Alles akzeptieren'),
   ...(await Promise.all([1500, 0].map((cd) => run('hidden-frame', '/hidden', 'reject', hiddenOk, cd)))),
 ];
