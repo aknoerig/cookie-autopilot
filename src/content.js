@@ -57,8 +57,38 @@ function formatClicks(log) {
 }
 
 function labelOf(el) {
-  const t = (el.innerText || el.value || el.getAttribute?.('aria-label') || el.title || '').replace(/\s+/g, ' ').trim();
+  const t = (el.innerText || el.value || el.getAttribute?.('aria-label') || el.title || composedText(el) || '').replace(/\s+/g, ' ').trim();
   return t.length > 60 ? t.slice(0, 57) + '…' : t;
+}
+
+// Text as the user sees it, including shadow roots (open and closed) and slotted content.
+// innerText stops at shadow boundaries: on joyn.de the buttons are <button><slot></button> inside
+// <cmp-button>, nested three shadow roots deep, so innerText is empty for the buttons and for the
+// whole banner.
+function composedText(node, depth = 0) {
+  if (!node || depth > 30) return '';
+  const sr = node.nodeType === 1 ? shadowOf(node) : null;
+  let out = '';
+  for (const c of (sr || node).childNodes) {
+    if (c.nodeType === 3) {
+      out += c.data;
+      continue;
+    }
+    if (c.nodeType !== 1 || /^(STYLE|SCRIPT|TEMPLATE|NOSCRIPT|LINK)$/.test(c.tagName)) continue;
+    if (c.tagName === 'SLOT') {
+      const assigned = c.assignedNodes({ flatten: true });
+      out += ' ' + (assigned.length ? assigned.map((a) => (a.nodeType === 3 ? a.data : composedText(a, depth + 1))).join(' ') : composedText(c, depth + 1)) + ' ';
+      continue;
+    }
+    if (getComputedStyle(c).display === 'none') continue;
+    out += ' ' + composedText(c, depth + 1) + ' ';
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+// innerText first; the composed text only if that misses (content behind shadow boundaries)
+function textMatches(el, re) {
+  return re.test(el.innerText || '') || re.test(composedText(el));
 }
 
 // ---------- autoconsent ----------
@@ -174,6 +204,13 @@ async function onPopupFound() {
     phase = 'idle';
     return;
   }
+  // A banner iframe can be loaded long before the page shows it (bergfex.de: Sourcepoint preloads
+  // its message hidden and shows it only after the first scroll). A countdown there would run
+  // unseen and end in clicks on invisible buttons. Wait until the frame is rendered.
+  if (!(await frameRendered())) {
+    phase = 'idle';
+    return;
+  }
   // A sign-in page right after a page of the same site (e.g. Le Figaro redirects "Refuser" to
   // connect.lefigaro.fr/login): answer nothing here, tell the user instead
   let fromSite = false;
@@ -216,6 +253,15 @@ async function onPopupFound() {
     console.warn('[Cookie Autopilot] startPlan', e);
     if (phase !== 'handled') finishFailed(cmp.name, i18n('internalError'));
   }
+}
+
+// Top frame: always. Iframe: once it has a size and shows at least one visible button.
+// Polls (no event fires inside a frame whose parent element gets display: none removed).
+const RENDER_WAIT_MS = 10 * 60 * 1000;
+async function frameRendered() {
+  if (isTop) return true;
+  const rendered = () => innerWidth > 1 && innerHeight > 1 && [...document.querySelectorAll(CLICKABLE)].some(isVisible);
+  return !!(await pollFor(() => rendered() || null, RENDER_WAIT_MS, 500));
 }
 
 // A rule-based (non-heuristic) CMP whose popup is open, checked every 500 ms for up to `ms`.
@@ -588,7 +634,7 @@ function findConsentButton(want) {
   const hits = collectButtons([document.documentElement]).filter((b) => {
     if (b.kind !== want || leadsToPayment(b.el)) return false;
     const box = overlayOf(b.el);
-    return box && CONSENT_TEXT.test(box.innerText || '');
+    return box && textMatches(box, CONSENT_TEXT);
   });
   const labels = new Set(hits.map((h) => labelOf(h.el).toLowerCase()));
   return labels.size === 1 ? hits[0].el : null;
@@ -600,10 +646,10 @@ function findPayWall() {
     if (b.kind !== 'accept' || leadsToPayment(b.el)) continue;
     const box = overlayOf(b.el);
     if (!box) continue;
-    const inBox = buttons.filter((c) => box.contains(c.el));
+    const inBox = buttons.filter((c) => composedContains(box, c.el));
     if (inBox.some((c) => c.kind === 'reject' && !leadsToPayment(c.el))) return null; // a real reject exists → not our case
     if (!inBox.some((c) => leadsToPayment(c.el))) continue;
-    if (!/werbung|tracking|cookie|daten|dati\b|datos|donn[ée]es|dane|advert|pubblicit|publicid|reklam|personali[sz]|consen|zustimm|zgod/i.test(box.innerText || '')) continue;
+    if (!textMatches(box, /werbung|tracking|cookie|daten|dati\b|datos|donn[ée]es|dane|advert|pubblicit|publicid|reklam|personali[sz]|consen|zustimm|zgod/i)) continue;
     return { box, accept: b.el };
   }
   return null;
@@ -614,8 +660,8 @@ async function watchPayWall() {
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await seen;
   await settingsReady;
-  // give autoconsent the first chance; after that keep looking until ~20 s after load
-  for (let i = 0; i < 16; i++) {
+  // give autoconsent the first chance; after that keep looking until ~30 s after load (joyn.de: ~8 s)
+  for (let i = 0; i < 26; i++) {
     await sleep(i === 0 ? 4000 : 1000);
     if (phase !== 'idle') return;
     let cfgEnabled = false;
@@ -661,6 +707,7 @@ async function watchSourcepointMessage() {
   if (isTop || location.pathname !== '/index.html' || !new URLSearchParams(location.search).has('message_id')) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await seen;
+  if (!(await frameRendered())) return;
   const ready = await waitFor(() => firstVisible('.sp_choice_type_11,.sp_choice_type_12,.sp_choice_type_13'), 15000);
   if (!ready || !document.querySelector('.sp_choice_type_9')) return; // normal banner → autoconsent
   await settingsReady;
@@ -676,8 +723,11 @@ async function watchSourcepointMessage() {
   const mode = settings.mode;
   const accept = firstVisible('.sp_choice_type_11');
   const reject = firstVisible('.sp_choice_type_13');
-  const manages = [...document.querySelectorAll('.sp_choice_type_12')].filter(isVisible);
-  const manage = manages.find((b) => classifyButtonTextRegex(labelOf(b)) === 'settings') || manages[0] || null;
+  // Settings are not always a button: mein-schoener-garten.de has only a text link
+  // "Datenschutzeinstellungen" (a [data-choice] link without a choice-type class, like autoconsent's selector)
+  const manages = [...document.querySelectorAll('.sp_choice_type_12, [data-choice]:not([class*="sp_choice_type_"])')].filter(isVisible);
+  const manage =
+    manages.find((b) => classifyButtonTextRegex(labelOf(b)) === 'settings') || manages.find((b) => b.matches('.sp_choice_type_12')) || null;
   const prior = await askConfirmed();
   let plan;
   if (prior.attempts > 0) {
@@ -869,6 +919,7 @@ function askForRequired(cmpName, names, lockedSave) {
 
 async function heuristicClick(el) {
   const cmpName = consent.foundCmp?.name || 'HEURISTIC';
+  const box = overlayOf(el);
   // If the click leads to a separate settings page (e.g. kleinanzeigen.de/gdpr), continue there
   if (settings.mode === 'reject') rememberContinuation(cmpName, labelOf(el));
   el.click();
@@ -877,8 +928,30 @@ async function heuristicClick(el) {
   // "Reject" opens a second layer "pay or accept after all" (e.g. wp.pl)
   const wall = settings.mode === 'reject' && findPayWall();
   if (wall) return askAcceptOnly(PAYWALL, wall.accept, 'paywall');
-  if (!el.isConnected || !isVisible(el)) finishDone(cmpName, false);
+  // "Reject or settings" opens a second layer in the same banner with the actual reject button
+  // (joyn.de: "Ablehnen oder Einstellungen" → "Einwilligungen ablehnen wie ausgewählt"). Only an
+  // unambiguous reject button that has not been clicked yet; at most two more layers.
+  let last = el;
+  const clicked = new Set([labelOf(el).toLowerCase()]);
+  for (let layer = 0; settings.mode === 'reject' && box && layer < 2; layer++) {
+    if (!box.isConnected || !isVisible(box)) break;
+    const next = uniqueButton([box], 'reject', clicked);
+    if (!next) break;
+    clicked.add(labelOf(next).toLowerCase());
+    next.click();
+    last = next;
+    await sleep(1200);
+  }
+  if (!last.isConnected || !isVisible(last)) finishDone(cmpName, false);
   else finishFailed(cmpName);
+}
+
+// The one button of a kind (by label) among the visible buttons under roots, or null if there
+// is none or several different ones. Never one that leads to a subscription or login.
+function uniqueButton(roots, want, skipLabels = new Set()) {
+  const hits = collectButtons(roots).filter((b) => b.kind === want && !leadsToPayment(b.el) && !skipLabels.has(labelOf(b.el).toLowerCase()));
+  const labels = new Set(hits.map((h) => labelOf(h.el).toLowerCase()));
+  return labels.size === 1 ? hits[0].el : null;
 }
 
 // ---------- Continue after navigation ----------
@@ -1047,6 +1120,12 @@ function collectButtons(roots) {
     visit(r);
   }
   return out;
+}
+
+// Node.contains across shadow boundaries
+function composedContains(container, node) {
+  for (let n = node; n; n = n.parentNode || n.host) if (n === container) return true;
+  return false;
 }
 
 function inOverlay(el) {
