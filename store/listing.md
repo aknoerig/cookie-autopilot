@@ -4,7 +4,7 @@ Everything to paste into the Chrome Web Store developer dashboard. Images are in
 
 ## Upload
 
-- Package: `npm run release` → `release/cookie-autopilot-1.2.0.zip`
+- Package: `npm run release` → `release/cookie-autopilot-1.3.0.zip`
 - Category: Make Chrome Yours → Privacy & Security
 - Language: English is the default; add German as a second listing language.
 - Privacy policy URL: https://github.com/aknoerig/cookie-autopilot/blob/main/PRIVACY.md
