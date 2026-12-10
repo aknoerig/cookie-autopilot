@@ -93,6 +93,14 @@ PARALLEL=8 COUNTDOWN=1000 node run.mjs @eu
 CHROME=/path/to/chromium node test/local/background-tab.mjs   # HEADED=1 to watch, COUNTDOWN=ms
 ```
 
+### Local test: mock banners
+
+`test/local/mock-banners.mjs` needs no network either (it uses Playwright from `test/real/`). It serves mock pages for cases found on real sites: a banner deep in nested shadow roots with a second layer and a text link "ablehnen" (joyn.de), the same with a page reload right after the answer, and a Sourcepoint-like message iframe that is loaded hidden and shown only later (bergfex.de).
+
+```bash
+CHROME=/path/to/chromium node test/local/mock-banners.mjs   # HEADED=1 to watch, DBG=1 for the page console
+```
+
 ### Troubleshooting
 
 - Something odd on a site: click **Pause here** in the note, or press Alt+Shift+K.
