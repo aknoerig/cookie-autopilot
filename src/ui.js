@@ -114,7 +114,10 @@ export function createUI() {
     let resolveFn;
     const done = new Promise((r) => (resolveFn = r));
     let finished = false;
-    const start = performance.now();
+    // Only time in which the tab is in front counts: hidden tabs get no animation frames, so a
+    // long gap between two frames means the user was away and the countdown just pauses.
+    let elapsed = 0;
+    let last = performance.now();
 
     // No text at the button: just a circle with the cookie. The tooltip says what will happen.
     let ringEl, hlEl;
@@ -160,7 +163,9 @@ export function createUI() {
 
     function tick(now) {
       if (finished) return;
-      const t = Math.min(1, (now - start) / durationMs);
+      elapsed += Math.min(Math.max(0, now - last), 100);
+      last = now;
+      const t = Math.min(1, elapsed / durationMs);
       prog.setAttribute('stroke-dashoffset', String(CIRC * t));
       place();
       if (t >= 1) return finish('go');
@@ -204,17 +209,47 @@ export function createUI() {
       }
       el.appendChild(a);
     }
-    const close = () => el.remove();
+    const close = () => {
+      el.remove();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
     el.querySelector('.close').addEventListener('click', close);
     toastBox.appendChild(el);
     while (toastBox.children.length > 3) toastBox.firstChild.remove();
 
-    // close automatically; hovering keeps the toast open
-    const ms = t.sticky ? 0 : t.kind === 'ok' || t.kind === 'info' ? 4000 : 12000;
-    if (ms) {
-      let timer = setTimeout(close, ms);
-      el.addEventListener('mouseenter', () => clearTimeout(timer));
-      el.addEventListener('mouseleave', () => (timer = setTimeout(close, 2500)));
+    // Close automatically. The time only runs while the tab is in front (a result that arrives in
+    // a background tab is still there when the user switches to it); hovering keeps it open.
+    let left = t.sticky ? 0 : t.kind === 'ok' || t.kind === 'info' ? 4000 : 12000;
+    let timer = 0;
+    let since = 0;
+    let hovered = false;
+    const run = () => {
+      if (!left || timer || hovered || document.visibilityState !== 'visible') return;
+      since = Date.now();
+      timer = setTimeout(close, left);
+    };
+    const pause = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = 0;
+      left = Math.max(0, left - (Date.now() - since));
+    };
+    function onVisibility() {
+      if (document.visibilityState === 'visible') run();
+      else pause();
+    }
+    if (left) {
+      el.addEventListener('mouseenter', () => {
+        hovered = true;
+        pause();
+      });
+      el.addEventListener('mouseleave', () => {
+        hovered = false;
+        left = Math.max(left, 2500);
+        run();
+      });
+      document.addEventListener('visibilitychange', onVisibility);
+      run();
     }
   }
 

@@ -86,9 +86,32 @@ const consent = new AutoConsent((msg) => {
   consent.waitForPopup = (cmp, retries = 20, interval = 500) => origWaitForPopup(cmp, retries, interval);
 }
 
+// ---------- Wait until the user sees the tab ----------
+// A tab opened in the background is hidden: Chrome throttles its timers and runs no animation
+// frames there. The countdown would freeze and then end unseen, and the result toast would close
+// before anyone looked. So nothing starts before the tab is visible for the first time; autoconsent
+// gets its configuration (and with it the go to look for banners) only then.
+// Exception: a follow-up step (e.g. a settings dialog in a new iframe) of an answer whose countdown
+// the user already saw in this tab keeps going even if they switched away in the meantime.
+const isSeen = () => document.visibilityState === 'visible' && !document.prerendering;
+const seen = new Promise((resolve) => {
+  if (isSeen()) return resolve();
+  const check = () => {
+    if (!isSeen()) return;
+    document.removeEventListener('visibilitychange', check);
+    document.removeEventListener('prerenderingchange', check);
+    resolve();
+  };
+  document.addEventListener('visibilitychange', check);
+  document.addEventListener('prerenderingchange', check);
+  askConfirmed().then((r) => r.confirmed && resolve());
+});
+
 chrome.runtime.onMessage.addListener((msg) => {
   if (typeof msg?.type === 'string' && msg.type.startsWith('ccb:')) {
     onUiMessage(msg);
+  } else if (msg?.type === 'initResp') {
+    seen.then(() => consent.receiveMessageCallback(msg));
   } else {
     consent.receiveMessageCallback(msg);
   }
@@ -489,6 +512,7 @@ async function watchContentpass() {
   const params = new URLSearchParams(location.search);
   if (isTop || !/^\/first-layer\/?$/.test(location.pathname) || !(params.has('planId') && params.has('propertyId'))) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  await seen;
   const accept = await waitFor(
     () =>
       [...document.querySelectorAll('button, a, [role="button"]')].find(
@@ -588,6 +612,7 @@ function findPayWall() {
 async function watchPayWall() {
   if (!isTop) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  await seen;
   await settingsReady;
   // give autoconsent the first chance; after that keep looking until ~20 s after load
   for (let i = 0; i < 16; i++) {
@@ -635,6 +660,7 @@ function firstVisible(sel) {
 async function watchSourcepointMessage() {
   if (isTop || location.pathname !== '/index.html' || !new URLSearchParams(location.search).has('message_id')) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  await seen;
   const ready = await waitFor(() => firstVisible('.sp_choice_type_11,.sp_choice_type_12,.sp_choice_type_13'), 15000);
   if (!ready || !document.querySelector('.sp_choice_type_9')) return; // normal banner → autoconsent
   await settingsReady;
@@ -883,6 +909,7 @@ async function watchContinuation() {
   forgetContinuation();
   if (Date.now() - cont.at > 20000 || cont.host !== location.hostname) return;
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  await seen;
   await settingsReady;
   if (!settings.enabled || settings.mode !== 'reject') return;
   const pick = await pollFor(() => {

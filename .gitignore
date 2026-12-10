@@ -1,6 +1,7 @@
 node_modules/
 dist/
 test/real/out/
+test/local/out/
 test/real/node_modules/
 *.orig
 .DS_Store

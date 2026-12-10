@@ -31,6 +31,8 @@ Cookie Autopilot is a Chrome extension that answers cookie banners for you. Pick
 | The banner comes back, or the click had no effect | No second attempt; tells you to choose yourself |
 | Reject leads to a sign-in page | Answers nothing there and tells you |
 
+Tabs opened in the background are left alone until you first look at them: the countdown starts when the tab comes to the front, pauses while you are on another tab, and the result note stays until you have seen it.
+
 The toolbar badge shows the result per tab: ✓ answered, ? your call, ! failed, – cancelled, II paused.
 
 There is no "reject even essential cookies" mode: no banner offers it, so Essential only is already the strictest answer.
@@ -82,6 +84,14 @@ PARALLEL=8 COUNTDOWN=1000 node run.mjs @eu
 ```
 
 `CHROME` must point to full Chromium: Playwright's headless shell can't load extensions. Sites with bot protection show the automated browser a block page; check those by hand in normal Chrome.
+
+### Local test: background tabs
+
+`test/local/background-tab.mjs` needs no network: it serves a small banner page, opens it in a background tab and checks that nothing is clicked while the tab is hidden, that the countdown runs once the tab is shown and pauses while you look away, and that the click happens while the tab is visible. Screenshots of the countdown and the result note go to `test/local/out/`. It starts Chrome itself instead of through Playwright, because Playwright makes every page report itself as visible (so `test/real/` always runs as if the tab were in front).
+
+```bash
+CHROME=/path/to/chromium node test/local/background-tab.mjs   # HEADED=1 to watch, COUNTDOWN=ms
+```
 
 ### Troubleshooting
 
