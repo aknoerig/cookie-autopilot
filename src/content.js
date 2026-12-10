@@ -931,18 +931,22 @@ async function heuristicClick(el) {
   // "Reject or settings" opens a second layer in the same banner with the actual reject button
   // (joyn.de: "Ablehnen oder Einstellungen" → "Einwilligungen ablehnen wie ausgewählt"). Only an
   // unambiguous reject button that has not been clicked yet; at most two more layers.
+  // The layer can take a while to build (joyn.de loads the vendor list first), so wait for it.
+  const boxOpen = () => box && box.isConnected && isVisible(box);
   let last = el;
   const clicked = new Set([labelOf(el).toLowerCase()]);
-  for (let layer = 0; settings.mode === 'reject' && box && layer < 2; layer++) {
-    if (!box.isConnected || !isVisible(box)) break;
-    const next = uniqueButton([box], 'reject', clicked);
-    if (!next) break;
+  for (let layer = 0; settings.mode === 'reject' && layer < 2; layer++) {
+    const next = await pollFor(() => (!boxOpen() ? 'gone' : uniqueButton([box], 'reject', clicked)), 4000, 300);
+    if (!next || next === 'gone') break;
     clicked.add(labelOf(next).toLowerCase());
     next.click();
     last = next;
     await sleep(1200);
   }
-  if (!last.isConnected || !isVisible(last)) finishDone(cmpName, false);
+  // Done once the clicked button is gone and the banner no longer offers consent buttons
+  // (the button alone is not enough: joyn.de replaces it with the next layer's buttons)
+  const stillAsks = boxOpen() && collectButtons([box]).some((b) => b.kind === 'accept' || b.kind === 'reject');
+  if ((!last.isConnected || !isVisible(last)) && !stillAsks) finishDone(cmpName, false);
   else finishFailed(cmpName);
 }
 
