@@ -2,6 +2,7 @@
 // - shadow-two-layer (joyn.de): a banner deep in nested shadow roots (open and closed), with
 //   <button><slot></slot></button> buttons, shown late; "Ablehnen oder Einstellungen" opens a
 //   second layer (after a delay, with a text link "ablehnen" as well) whose "Einwilligungen ablehnen wie ausgewählt" has to be clicked as well.
+// - shadow-very-late: the same banner only after 40 s, when autoconsent has stopped looking.
 // - shadow-reload: the same, but the page reloads right after the answer (joyn.de does).
 // - hidden-frame (bergfex.de): a Sourcepoint-like message iframe that is loaded hidden and shown
 //   only later; nothing may be clicked (and no countdown run) before it is shown.
@@ -63,7 +64,7 @@ const SHADOW_PAGE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
     }
   });
   if (localStorage.answered) window.clicks.push('(after reload) ' + localStorage.answered);
-  else setTimeout(() => document.body.prepend(document.createElement('x-banner')), 6000); // late, like joyn.de
+  else setTimeout(() => document.body.prepend(document.createElement('x-banner')), location.search.includes('late=1') ? 40000 : 6000); // late, like joyn.de (sometimes very late)
 </script></body></html>`;
 
 // Top page: the message container stays display:none until SHOW_AFTER ms
@@ -102,7 +103,7 @@ const framePort = frameServer.address().port;
 const pageServer = await serve((req, res) => html(res, req.url.startsWith('/hidden') ? hiddenTop(framePort) : SHADOW_PAGE));
 const base = `http://localhost:${pageServer.address().port}`;
 
-async function run(name, path, mode, check, countdownMs = 1500) {
+async function run(name, path, mode, check, countdownMs = 1500, waitMs = 40000) {
   const profile = join(tmpdir(), `ccb-mock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   mkdirSync(profile, { recursive: true });
   const ctx = await chromium.launchPersistentContext(profile, {
@@ -126,7 +127,7 @@ async function run(name, path, mode, check, countdownMs = 1500) {
     await page.goto(base + path);
     r.early = (await status())?.state || null; // shortly after load
     let st = null;
-    for (const end = Date.now() + 40000; Date.now() < end; await sleep(300)) {
+    for (const end = Date.now() + waitMs; Date.now() < end; await sleep(300)) {
       st = await status();
       if (['done', 'failed', 'needsUser', 'hidden', 'cancelled'].includes(st?.state)) break;
     }
@@ -154,6 +155,8 @@ const results = [
   // the page reloads right after the answer: the report must survive that
   await run('shadow-reload', '/shadow?reload=1', 'reject', (r, st) =>
     st?.state === 'done' && /Einwilligungen ablehnen wie ausgewählt/.test(st.detail || '') && r.clicks.join() === '(after reload) Einwilligungen ablehnen wie ausgewählt'),
+  // the banner comes after autoconsent has stopped looking
+  await run('shadow-very-late', '/shadow?late=1', 'accept', (r, st) => st?.state === 'done' && r.clicks.join(' | ') === 'Alles akzeptieren', 1500, 60000),
   await run('shadow-two-layer', '/shadow', 'accept', (r, st) => st?.state === 'done' && r.clicks.join(' | ') === 'Alles akzeptieren'),
   ...(await Promise.all([1500, 0].map((cd) => run('hidden-frame', '/hidden', 'reject', hiddenOk, cd)))),
 ];

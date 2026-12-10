@@ -661,9 +661,10 @@ async function watchPayWall() {
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await seen;
   await settingsReady;
-  // give autoconsent the first chance; after that keep looking until ~30 s after load (joyn.de: ~8 s)
-  for (let i = 0; i < 26; i++) {
-    await sleep(i === 0 ? 4000 : 1000);
+  // give autoconsent the first chance (it stops looking after ~20 s); after that keep looking every
+  // second until ~30 s after load, then every 3 s for up to 3 min (joyn.de: banner after 8–20 s)
+  for (let i = 0; i < 26 + 50; i++) {
+    await sleep(i === 0 ? 4000 : i < 26 ? 1000 : 3000);
     if (phase !== 'idle') return;
     let cfgEnabled = false;
     try {

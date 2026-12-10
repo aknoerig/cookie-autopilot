@@ -95,7 +95,7 @@ CHROME=/path/to/chromium node test/local/background-tab.mjs   # HEADED=1 to watc
 
 ### Local test: mock banners
 
-`test/local/mock-banners.mjs` needs no network either (it uses Playwright from `test/real/`). It serves mock pages for cases found on real sites: a banner deep in nested shadow roots with a second layer and a text link "ablehnen" (joyn.de), the same with a page reload right after the answer, and a Sourcepoint-like message iframe that is loaded hidden and shown only later (bergfex.de).
+`test/local/mock-banners.mjs` needs no network either (it uses Playwright from `test/real/`). It serves mock pages for cases found on real sites: a banner deep in nested shadow roots with a second layer and a text link "ablehnen" (joyn.de), the same with a page reload right after the answer and appearing only after 40 s, and a Sourcepoint-like message iframe that is loaded hidden and shown only later (bergfex.de).
 
 ```bash
 CHROME=/path/to/chromium node test/local/mock-banners.mjs   # HEADED=1 to watch, DBG=1 for the page console
