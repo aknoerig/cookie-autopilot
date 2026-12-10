@@ -952,10 +952,14 @@ async function heuristicClick(el) {
 
 // The one button of a kind (by label) among the visible buttons under roots, or null if there
 // is none or several different ones. Never one that leads to a subscription or login.
+// Real buttons win over links in running text (joyn.de's second layer has a text link "ablehnen"
+// next to the button "Einwilligungen ablehnen wie ausgewählt").
 function uniqueButton(roots, want, skipLabels = new Set()) {
   const hits = collectButtons(roots).filter((b) => b.kind === want && !leadsToPayment(b.el) && !skipLabels.has(labelOf(b.el).toLowerCase()));
-  const labels = new Set(hits.map((h) => labelOf(h.el).toLowerCase()));
-  return labels.size === 1 ? hits[0].el : null;
+  const buttons = hits.filter((b) => b.el.tagName !== 'A' || b.el.getAttribute('role') === 'button');
+  const pool = buttons.length ? buttons : hits;
+  const labels = new Set(pool.map((h) => labelOf(h.el).toLowerCase()));
+  return labels.size === 1 ? pool[0].el : null;
 }
 
 // ---------- Continue after navigation ----------

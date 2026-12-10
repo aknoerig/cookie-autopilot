@@ -1,7 +1,7 @@
 // Local test (no network): mock banners for cases that real sites showed.
 // - shadow-two-layer (joyn.de): a banner deep in nested shadow roots (open and closed), with
 //   <button><slot></slot></button> buttons, shown late; "Ablehnen oder Einstellungen" opens a
-//   second layer (after a delay) whose "Einwilligungen ablehnen wie ausgewählt" has to be clicked as well.
+//   second layer (after a delay, with a text link "ablehnen" as well) whose "Einwilligungen ablehnen wie ausgewählt" has to be clicked as well.
 // - hidden-frame (bergfex.de): a Sourcepoint-like message iframe that is loaded hidden and shown
 //   only later; nothing may be clicked (and no countdown run) before it is shown.
 // Usage (needs Playwright from test/real): node test/local/mock-banners.mjs
@@ -49,7 +49,7 @@ const SHADOW_PAGE = `<!doctype html><html lang="de"><head><meta charset="utf-8">
       this.shadowRoot.innerHTML = this.layer === 0 ? '<p>Lädt …</p>' : this.layer === 1
         ? '<h2>Dein Datenschutz</h2><p>Wir und unsere 120 Partner verwenden Cookies und andere Technologien, um auf Informationen auf deinem Gerät zuzugreifen und personalisierte Werbung anzuzeigen.</p>' +
           '<x-button>Alles akzeptieren</x-button> <x-button>Ablehnen oder Einstellungen</x-button>'
-        : '<h2>Einstellungen</h2><p>Zwecke: Werbung, Messung. Wir und unsere 120 Partner verwenden Cookies.</p>' +
+        : '<h2>Einstellungen</h2><p>Zwecke: Werbung, Messung. Wir und unsere 120 Partner verwenden Cookies. Du kannst das <a href="#" onclick="return false">ablehnen</a>.</p>' +
           '<x-button>Alles akzeptieren</x-button> <x-button>Einwilligungen ablehnen wie ausgewählt</x-button>';
     }
   });
